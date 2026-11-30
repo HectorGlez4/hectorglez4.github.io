@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import sharp from 'sharp';
-import { pngDeTarjeta } from '../../src/lib/rasterizado.ts';
+import { COLORES_DE_TARJETA, pngDeTarjeta } from '../../src/lib/rasterizado.ts';
 import {
   ALTO,
   ANCHO,
@@ -190,7 +190,7 @@ describe('Tarjetas Sociales con paleta — un solo dueño de la codificación', 
     expect(uno.equals(dos)).toBe(true);
   });
 
-  it('la paleta no mueve ningún canal más de 3/255 respecto del raster sin pérdida', async () => {
+  it('la paleta de 16 colores solo mueve los bordes del texto: ningún canal más de 16/255, y más de 8/255 en menos del 0,5 % de los valores', async () => {
     for (const svg of [
       svgDeTarjeta(CORTA),
       svgDeTarjetaDeListado({ titulo: MARCA, bajada: 'Citas célebres', conMarca: false }),
@@ -199,9 +199,23 @@ describe('Tarjetas Sociales con paleta — un solo dueño de la codificación', 
       const conPaleta = await sharp(await pngDeTarjeta(svg)).removeAlpha().raw().toBuffer();
       expect(conPaleta.length).toBe(exacto.length);
       let maximo = 0;
-      for (let i = 0; i < exacto.length; i++) maximo = Math.max(maximo, Math.abs(exacto[i]! - conPaleta[i]!));
-      expect(maximo).toBeLessThanOrEqual(3);
+      let movidos = 0;
+      for (let i = 0; i < exacto.length; i++) {
+        const desvio = Math.abs(exacto[i]! - conPaleta[i]!);
+        maximo = Math.max(maximo, desvio);
+        if (desvio > 8) movidos++;
+      }
+      expect(maximo).toBeLessThanOrEqual(16);
+      expect(movidos / exacto.length).toBeLessThan(0.005);
     }
+  });
+
+  it('la paleta del PNG no pasa de COLORES_DE_TARJETA entradas', async () => {
+    const png = await pngDeTarjeta(svgDeTarjeta(CORTA));
+    // El fragmento PLTE: 4 bytes de longitud y 4 de tipo; tres bytes por color.
+    const plte = png.indexOf(Buffer.from('PLTE'));
+    expect(plte).toBeGreaterThan(0);
+    expect(png.readUInt32BE(plte - 4) / 3).toBeLessThanOrEqual(COLORES_DE_TARJETA);
   });
 
   it('ningún endpoint de src/pages/tarjeta/ codifica por su cuenta', () => {

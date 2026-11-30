@@ -15,6 +15,13 @@
  * prueba de `tests/unit/tarjeta.test.ts`, que compara con el raster sin pérdida. Decisión de Héctor del 19/11/2026,
  * elegida frente a la recompresión sin pérdida (un 27 % menos).
  *
+ * **Por qué 16 colores.** El 28/11/2026 `dist/` volvió a quedar a 7,3 MiB del tope, con las
+ * Tarjetas en 320 MiB de 892,7. Con 16 colores la tarjeta pesa un 41 % menos (26,5 → 15,6 KB de
+ * media en una muestra de 20 del sitio) y se ve igual: la cuantización funde las rampas de borde
+ * del texto en menos pasos, y solo en esos bordes se mueve un canal más de 8/255 (un 0,1 % de los
+ * píxeles; ninguno más de 16/255). La misma prueba lo vigila con esos dos límites. Decisión de
+ * Héctor del 30/11/2026, elegida frente a minificar guiones o cambiar de hospedaje.
+ *
  * El alfa se aplana sobre el papel (`flatten`): toda tarjeta pinta hoy un fondo opaco de lienzo
  * entero, y así una que algún día no lo pinte sale sobre papel y no sobre negro.
  *
@@ -27,10 +34,13 @@
 import sharp from 'sharp';
 import { PALETA } from './lienzo.ts';
 
+/** Los colores de la paleta de una Tarjeta Social (decisión de Héctor del 30/11/2026). */
+export const COLORES_DE_TARJETA = 16;
+
 /** El PNG de una Tarjeta Social a partir de su SVG. Lanza si `sharp` no puede leerlo. */
 export async function pngDeTarjeta(svg: string): Promise<Buffer> {
   return sharp(Buffer.from(svg))
     .flatten({ background: PALETA.papel })
-    .png({ palette: true, quality: 100, effort: 10, dither: 0, compressionLevel: 9 })
+    .png({ palette: true, colours: COLORES_DE_TARJETA, quality: 100, effort: 10, dither: 0, compressionLevel: 9 })
     .toBuffer();
 }

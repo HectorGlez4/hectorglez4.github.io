@@ -154,7 +154,7 @@ y su Obra ya tienen página; un Autor o una Obra nuevos añaden además la suya 
 16 KB la de listado). La Tarjeta pesaba 64 KB hasta el 2026-11-19, cuando pasó a codificarse con
 paleta de 256 colores (`src/lib/rasterizado.ts`, decisión de Héctor): con 6.899 Tarjetas de Cita,
 `dist/` bajó de 917,6 MiB juzgados —por encima del tope— a 622,9 MiB, y `tarjeta/` de 514 MiB a
-219,8 MiB, el 35,3 % de lo juzgado. En una muestra de 203 tarjetas construidas ningún canal se movió más de 3/255, y una prueba de `tests/unit/tarjeta.test.ts` lo vigila. Pasar el
+219,8 MiB, el 35,3 % de lo juzgado. En una muestra de 203 tarjetas construidas ningún canal se movió más de 3/255. **El 2026-11-30 la paleta bajó a 16 colores** (`COLORES_DE_TARJETA`, decisión de Héctor): con 9.564 Citas, lo juzgado bajó de 892,7 MiB —a 7,3 MiB del tope— a 760,3 MiB, y `tarjeta/` de 320 MiB a 187,1 MiB; la Tarjeta de Cita pesa unos 15 KB. Solo se mueven los bordes del texto, ningún canal más de 16/255, y una prueba de `tests/unit/tarjeta.test.ts` lo vigila. Pasar el
 techo no se ve al construir, se ve al publicar, y sin decir cuánto sobra. Por eso
 `npm run build` termina con un paso que lo mide (Historia 24.2):
 
@@ -210,6 +210,11 @@ Héctor revisa los valores.**
 **Desde el 2026-11-19**, con las Tarjetas codificadas con paleta y 6.898 Citas, lo juzgado pesa
 622,9 MiB. A 58 KB por Cita, quedan hacia 2.200 Citas hasta el aviso, 4.800 hasta el tope y
 5.800 hasta el techo, con la misma salvedad: cotas, no previsiones.
+
+**Desde el 2026-11-30**, con las Tarjetas en 16 colores y 9.564 Citas, lo juzgado pesa 760,3 MiB
+—por encima del aviso— y quedan 139,7 MiB hasta el tope. La siembra de Citas atribuidas medía
+unos 100 KB por Cita con la paleta de 256 colores; con unos 11 KB menos de Tarjeta, son del orden
+de 1.500 Citas hasta el tope, con la misma salvedad.
 
 Es una construcción local, sin `MEDICION_ENDPOINT` ni `SITE_URL`. La del flujo de publicación
 pesa algo más, pero desde la Historia 23.1 apenas: el emisor de la medición ya no va en línea
