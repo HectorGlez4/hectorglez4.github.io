@@ -4904,3 +4904,42 @@ aprobaciones:
   - { slug: "wendell-berry-nos-aferramos-a-la-paradoja-sin-salida", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
   - { slug: "wendell-berry-para-tener-una-relacion-responsable-con-el", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
   - { slug: "wendell-berry-una-comunidad-es-la-condicion-mental-y", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "daniel-pink-el-arrepentimiento-no-es-peligroso-ni-anormal", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "daniel-pink-hay-un-desajuste-entre-lo-que-sabe", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "daniel-pink-la-autonomia-el-impulso-de-dirigir-nuestras", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "daniel-pink-la-autonomia-la-maestria-y-el-proposito", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "daniel-pink-la-ciencia-confirma-lo-que-sabemos-en", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "fernando-alonso-de-lo-que-me-arrepiento-sin-duda", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "fernando-alonso-el-miedo-al-fracaso-afecta-a-tu", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "fernando-alonso-es-imposible-estar-preparado-para-todo", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "fernando-alonso-la-valentia-no-es-solo-hacer-locuras", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "fernando-alonso-la-vida-tiene-mas-de-fracaso-que", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "fernando-alonso-no-debes-ver-el-fracaso-como-una", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "fernando-alonso-nunca-dejas-de-aprender-y-nunca-dejas", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "jay-shetty-con-demasiada-frecuencia-amamos-a-quienes-no", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "jay-shetty-cuanto-mas-nos-definimos-en-relacion-con", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "jay-shetty-decir-lo-que-queramos-cuando-queramos-y", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "jay-shetty-honra-a-tu-ex-por-los-regalos", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "jay-shetty-nunca-buscamos-una-cosa-sino-la-sensacion", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "jay-shetty-si-no-rompes-tu-ego-la-vida", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-11-30" }
+  - { slug: "jensen-huang-antes-incluso-de-llegar-al-trabajo-mi", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "jensen-huang-el-mundo-puede-ser-injusto-y-repartirte", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "jensen-huang-espero-que-creas-en-algo-algo-poco", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "jensen-huang-la-grandeza-no-es-inteligencia-la-grandeza", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "jensen-huang-la-retirada-no-les-resulta-facil-a", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "jensen-huang-las-personas-con-expectativas-muy-altas-tienen", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "jensen-huang-no-me-gusta-renunciar-a-las-personas", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "jensen-huang-para-mi-ninguna-tarea-esta-por-debajo", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "jensen-huang-prioriza-tu-vida-y-tendras-tiempo-de", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "jensen-huang-si-no-toleras-el-fracaso-nunca-experimentaras", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "jensen-huang-si-quieres-hacer-cosas-extraordinarias-no-deberia", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "jensen-huang-ten-la-humildad-de-afrontar-el-fracaso", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "jensen-huang-una-de-mis-grandes-ventajas-es-que", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "reid-hoffman-el-riesgo-no-es-el-enemigo-es", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "reid-hoffman-las-oportunidades-no-flotan-como-nubes-estan", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "reid-hoffman-no-confundas-la-incertidumbre-con-el-riesgo", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "reid-hoffman-si-buscas-una-oportunidad-en-realidad-estas", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "reid-hoffman-si-no-te-averguenza-la-primera-version", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "reid-hoffman-si-puedes-asumir-riesgos-de-forma-inteligente", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "reid-hoffman-una-de-las-grandes-cosas-de-silicon", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
+  - { slug: "reid-hoffman-una-de-las-metaforas-que-uso-para", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-01" }
