@@ -468,7 +468,14 @@ describe('editar un Autor conserva los campos que el esquema no nombra', () => {
       );
       expect(parsearYaml(await readFile(ruta, 'utf8')), fichero).toEqual(antes);
     }
-  });
+    /*
+     * Plazo propio: `editarAutor` lee todos los Autores en cada llamada, así que recorrer el
+     * Corpus entero crece con el cuadrado de su tamaño. Con 969 Autores (01/12/2026) tarda
+     * 64 s en local y pasó de los 120 s comunes en el CI, que tumbó un despliegue. 600 s
+     * alcanzan hasta unos 2.000 Autores; si vuelve a agotarse, el arreglo es que la prueba
+     * lea una vez, no subir el plazo otra vez.
+     */
+  }, 600_000);
 });
 
 /**
