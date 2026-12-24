@@ -1,0 +1,19 @@
+# El sitio estático en Cloudflare Workers: solo ficheros, sin código que ejecutar.
+#
+# Aparte de `medicion/` a propósito: aquel Worker escribe en D1 y este solo sirve `dist/`
+# (AD-14). Sin `main`, servir ficheros no cuesta por petición.
+#
+# Mientras no haya `routes`, esto solo publica en workers.dev, con `noindex` (`_headers`).
+# El dominio se añade el día de la mudanza: DESPLIEGUE.md §8.
+name = "sabiduria-de-bolsillo"
+compatibility_date = "2026-08-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = false
+
+[assets]
+directory = "../dist"
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"

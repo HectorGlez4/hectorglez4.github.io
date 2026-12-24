@@ -1026,6 +1026,25 @@ export const AVISO_DE_PESO_DE_DIST = 750 * 1024 * 1024;
 export const TOPE_DE_PESO_DE_DIST = 900 * 1024 * 1024;
 
 /**
+ * El número de ficheros que admite Cloudflare Workers de pago por versión publicada.
+ *
+ * Lo pone el alojamiento al que se prepara la mudanza (DESPLIEGUE.md §8), que no limita el peso
+ * total. El plan gratuito admite 20.000 y el sitio ya no cabe en él.
+ */
+export const TECHO_DE_FICHEROS_DEL_ALOJAMIENTO = 100_000;
+
+/**
+ * Ficheros de `dist/` a partir de los cuales el build avisa, y por encima de los cuales se
+ * detiene. Mismos bordes que los del peso: igualar el aviso no avisa, igualar el tope no rompe.
+ *
+ * El 2026-12-23, con 10.012 Citas, `dist/` traía 41.165 ficheros: unos 4,1 por Cita, contando
+ * sus Autores, Obras y Tarjetas. El aviso salta hacia las 19.500 Citas y el tope hacia las
+ * 23.100. **Son valores propuestos: los confirma o los cambia Héctor.**
+ */
+export const AVISO_DE_FICHEROS_DE_DIST = 80_000;
+export const TOPE_DE_FICHEROS_DE_DIST = 95_000;
+
+/**
  * PNG de `dist/` por encima de los cuales el build avisa — Historia 24.2, AD-16.
  *
  * Es el disparador de la deuda declarada de AD-16: las Tarjetas Sociales se rasterizan en cada

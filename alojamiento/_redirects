@@ -1,0 +1,18 @@
+# La forma sin barra final, con 301 como GitHub Pages. Sin estas reglas Cloudflare responde 307,
+# que no es permanente. Una regla con marcador no casa con la forma que ya lleva barra.
+/autores /autores/ 301
+/obras /obras/ 301
+/buscar /buscar/ 301
+/kit /kit/ 301
+/lote /lote/ 301
+/cita/:cita /cita/:cita/ 301
+/autor/:autor /autor/:autor/ 301
+/autor/:autor/:pagina /autor/:autor/:pagina/ 301
+/tema/:tema /tema/:tema/ 301
+/tema/:tema/:pagina /tema/:tema/:pagina/ 301
+/coleccion/:coleccion /coleccion/:coleccion/ 301
+/coleccion/:coleccion/:pagina /coleccion/:coleccion/:pagina/ 301
+/obra/:autor/:obra /obra/:autor/:obra/ 301
+/obra/:autor/:obra/:pagina /obra/:autor/:obra/:pagina/ 301
+/personaje/:personaje /personaje/:personaje/ 301
+/personaje/:personaje/:pagina /personaje/:personaje/:pagina/ 301

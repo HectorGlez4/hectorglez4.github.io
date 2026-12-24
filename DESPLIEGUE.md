@@ -173,10 +173,10 @@ con ella —entre las jornadas del 24 y el 25 de octubre de 2026, 40 ficheros de
 `dist/pagefind/` (39 con nombre nuevo y `pagefind-entry.json`) y 6 bytes de lo juzgado—. El veredicto solo podría cambiar de un día a otro con el peso a esa
 distancia de un umbral.
 
-Cada construcción que llega a medir escribe por la salida normal **cinco líneas de cifras**: la
+Cada construcción que llega a medir escribe por la salida normal **siete líneas de cifras**: la
 primera, el peso y el número de ficheros de todo `dist/`, y si trae `pagefind/`; después, lo
 que rota, lo juzgado con lo que queda hasta el umbral siguiente, la parte de las Tarjetas
-Sociales (`tarjeta/`) y el número de PNG. Las cifras no son un aviso. Si falta alguno de los
+Sociales (`tarjeta/`), el número de PNG, el de ficheros y los filtros de `/buscar/`. Las cifras no son un aviso. Si falta alguno de los
 cinco que rotan, la segunda línea lo nombra: si su página cambió de ruta, el fichero nuevo se
 está juzgando con el resto (y la prueba construida que exige los cinco falla en `npm test`,
 antes de subir nada). Sin `dist/`, con uno vacío o con uno que solo trae lo que rota no hay
@@ -235,17 +235,14 @@ número de ficheros y no con su peso. Qué compara GitHub con su 1 GB —el siti
 artefacto comprimido— no está comprobado; los 56 MB que separan el tope del techo cubren ese
 relleno aunque cuente el tar.
 
-**El número de ficheros se informa y no tiene umbral**, pero es el dato que decide una
-mudanza: Cloudflare Pages corta a **20.000 ficheros** por despliegue. Cada Cita nueva añade
-unos tres —su página, su Tarjeta y su fragmento de Pagefind—, y un Autor o una Obra nuevos
-otros tantos, así que con los 15.339 de hoy ese límite llegaría hacia las 6.000 Citas o antes,
-mucho antes que el de peso. Si el alojamiento se
-cambia a Cloudflare Pages, el límite que muerde primero es ese.
+**El número de ficheros también tiene umbral**, porque es el límite de Cloudflare Workers, el
+alojamiento al que se prepara la mudanza (§8): 100.000 por versión en el plan de pago y 20.000
+en el gratuito. El 2026-12-23, con 10.012 Citas, `dist/` traía 41.165, unos 4,1 por Cita contando
+sus Autores, Obras y Tarjetas. `AVISO_DE_FICHEROS_DE_DIST` (80.000) avisa hacia las 19.500 Citas
+y `TOPE_DE_FICHEROS_DE_DIST` (95.000) detiene la construcción hacia las 23.100. Los dos valores
+son una propuesta: los confirma Héctor.
 
-Si salta el aviso, hay margen, y **qué hacer lo decide Héctor**: adelgazar `dist/` —dos
-tercios son Tarjetas Sociales— o preparar la mudanza. Una mudanza a Cloudflare Pages ya no
-cabe sin adelgazar: a la altura del aviso, hacia las 7.800 Citas, `dist/` trae unos 25.000
-ficheros o más, por encima de sus 20.000.
+Si salta el aviso, hay margen, y **qué hacer lo decide Héctor**: adelgazar `dist/` o mudarse.
 
 Si salta el tope, **falla toda construcción**, no solo el despliegue: la diaria —la portada, el
 RSS y el Kit se quedan en el último día desplegado—, la de Playwright en local
@@ -1707,3 +1704,78 @@ página antes de pulsar.
 **iOS — pendiente.** Falta la misma pasada en un iPhone con Safari y el Instagram del día:
 el rótulo, si Instagram ofrece «Historia», qué devuelve la entrega fallida y si la cuadrada
 cae en la descarga. Hasta entonces la 25.3 sigue en revisión y la 25.4 no empieza.
+
+## 8. La mudanza a Cloudflare Workers
+
+GitHub Pages admite 1 GB por sitio y el tope de `dist/` son 900 MiB. Cloudflare Workers de pago
+no limita el peso total: limita a 100.000 ficheros por versión, unas 24.000 Citas. Servir
+ficheros estáticos no se cobra por petición; el plan cuesta un mínimo de 5 USD al mes.
+
+Todo está preparado y apagado. La configuración vive en `alojamiento/`, aparte del receptor de
+`medicion/`, y no lleva código: solo ficheros.
+
+| Fichero | Qué hace |
+|---|---|
+| `wrangler.toml` | El Worker `sabiduria-de-bolsillo`, publicado solo en `workers.dev` |
+| `_redirects` | La forma sin barra final, con 301. Sin él Cloudflare contesta 307 |
+| `_headers` | La caché de 10 minutos de hoy, y `noindex` en `workers.dev` |
+| `.assetsignore` | Deja fuera `CNAME`, que solo lee GitHub |
+
+**Una familia de páginas nueva necesita su regla en `_redirects`**; lo exige
+`tests/unit/alojamiento.test.ts`.
+
+### Fase 1 — la copia de prueba. El sitio en vivo no cambia
+
+Los pasos 1 a 3 son de Héctor: contratan, crean una credencial y la guardan.
+
+1. En el panel de Cloudflare, contratar **Workers Paid** en la cuenta del receptor.
+2. Crear un token de API con la plantilla **Edit Cloudflare Workers**, limitado a esa cuenta.
+3. En GitHub, **Settings → Secrets and variables → Actions**: los secretos `CLOUDFLARE_API_TOKEN`
+   y `CLOUDFLARE_ACCOUNT_ID`, y la variable `DESPLEGAR_EN_CLOUDFLARE` con el valor `si`.
+4. Lanzar el flujo **Publicar**. El trabajo «Desplegar la copia de Cloudflare» sube el mismo
+   artefacto que GitHub Pages y escribe al final la dirección de `workers.dev`.
+5. Comparar la copia con el sitio en vivo:
+
+```bash
+npx tsx tools/comparar-alojamiento.ts https://sabiduria-de-bolsillo.<subdominio>.workers.dev
+```
+
+Las únicas diferencias conocidas, que la orden no mira, son `/index.html` y `/404.html`:
+Cloudflare los redirige a `/` y a `/404`. Nada los enlaza.
+
+Falta además pasar NFR-7 contra la copia antes de seguir: el servidor cambia, y la velocidad
+no se ha medido. Dejar la copia unos días desplegándose sola antes de la fase 2.
+
+### Fase 2 — el dominio
+
+Todos estos pasos son de Héctor. Hasta el 4, el sitio lo sigue sirviendo GitHub.
+
+1. En Cloudflare, añadir `sabiduriadebolsillo.net` como zona (plan gratuito) y comprobar los
+   registros que importa: los cuatro `A` de GitHub y `www`, **todos en «DNS only»**, y el `TXT`
+   `google-site-verification=…`. Sin ese `TXT` se pierde Search Console. El 2026-12-23 no había
+   correo (`MX`), `AAAA`, `CAA` ni DNSSEC.
+2. En GoDaddy, cambiar los servidores de nombres por los dos que da Cloudflare. Esperar a que
+   `dig +short NS sabiduriadebolsillo.net` los devuelva y la zona salga activa.
+3. En Cloudflare: activar **Always Use HTTPS**, y crear la regla de redirección 301 de
+   `www.sabiduriadebolsillo.net/*` al ápice conservando ruta y consulta, con `www` en «Proxied».
+4. Añadir a `alojamiento/wrangler.toml`, **antes de `[observability]`**, borrar los cuatro
+   registros `A` del ápice y desplegar justo después. Entre borrar y desplegar el sitio no responde:
+
+   ```toml
+   routes = [{ pattern = "sabiduriadebolsillo.net", custom_domain = true }]
+   ```
+
+5. Repetir las comprobaciones de «La barra final» (§1) contra el dominio.
+
+**Volver atrás:** quitar el dominio del Worker y volver a poner los cuatro `A` de GitHub en
+«DNS only». GitHub Pages sigue desplegándose en cada publicación, así que sirve el sitio al día.
+
+### Fase 3 — levantar el tope de peso
+
+Solo cuando el dominio lleve unos días en Cloudflare, porque **a partir de aquí ya no hay vuelta
+a GitHub Pages** en cuanto `dist/` pase de 1 GB. En un mismo commit, con el visto bueno de Héctor:
+
+- quitar `AVISO_DE_PESO_DE_DIST`, `TOPE_DE_PESO_DE_DIST` y su techo, y dejar el de ficheros;
+- quitar del flujo el trabajo `desplegar`, y que `avisar` dependa de `desplegar-cloudflare`;
+- dejar de subir el artefacto con `upload-pages-artifact`, que es de GitHub Pages;
+- poner al día la espina (AD-9) con `bmad-architecture`, nunca a mano.
