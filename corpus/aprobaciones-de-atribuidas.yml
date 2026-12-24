@@ -5152,3 +5152,26 @@ aprobaciones:
   - { slug: "snoop-dogg-quiero-darme-las-gracias-por-ser-siempre", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
   - { slug: "snoop-dogg-quiero-darme-las-gracias-por-ser-yo", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
   - { slug: "snoop-dogg-siempre-son-los-que-nadie-da-por", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "andrea-bocelli-cada-accion-abre-ante-nosotros-una-encrucijada", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "andrea-bocelli-con-demasiada-facilidad-los-adultos-creen-resolver", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "andrea-bocelli-el-amor-es-un-don-hacerlo-fluir", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "andrea-bocelli-hay-una-diferencia-de-dimension-insalvable-entre", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "andrea-bocelli-hoy-muchas-personas-cierran-los-oidos-a", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "andrea-bocelli-la-vida-es-maravillosa-tambien-por-esto", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "andrea-bocelli-mirando-mi-vida-muchas-veces-he-comprendido", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "andrea-bocelli-no-le-tengo-miedo-al-progreso-quiza", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "andrea-bocelli-siempre-confie-en-lo-que-el-destino", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "luciano-pavarotti-cada-dia-me-recuerdo-todo-lo-que", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "luciano-pavarotti-cuando-cantas-nunca-sabes-cuando-vas-a", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "luciano-pavarotti-nada-de-lo-que-ha-pasado-me", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "luciano-pavarotti-no-siempre-se-trata-de-ovaciones-delirantes", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "luciano-pavarotti-siempre-le-doy-gracias-a-dios-por", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "michelle-pfeiffer-creo-que-siempre-tengo-la-sensacion-de", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "michelle-pfeiffer-cuanto-mayor-te-haces-mas-dificil-es", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "sharon-stone-creo-que-simplemente-hay-que-seguir-eligiendo", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "sharon-stone-he-aprendido-a-perdonar-lo-imperdonable", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "sharon-stone-mantente-presente-te-caiste-levantate-alguien-te", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "sharon-stone-no-hay-nada-mas-libre-que-estar", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "sharon-stone-no-lo-sabes-pero-lo-vas-a", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "sharon-stone-nunca-es-tarde-para-llegar-a-ser", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
+  - { slug: "sigourney-weaver-cuando-miro-el-mundo-a-mi-alrededor", propone: "claude-opus-sesion-principal", aprueba: "claude-sonnet-revisor", fecha: "2026-12-23" }
