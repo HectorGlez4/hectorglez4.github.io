@@ -154,6 +154,37 @@ jobs:
       - id: despliegue
         uses: actions/deploy-pages@v4
 
+  # La copia en Cloudflare Workers, para la mudanza de alojamiento (DESPLIEGUE.md §8). Sube el
+  # mismo artefacto que GitHub Pages, sin volver a construir.
+  #
+  # Apagada mientras la variable `DESPLEGAR_EN_CLOUDFLARE` del repositorio no valga «si». Nada
+  # depende de este trabajo: si falla, se ve en rojo y el sitio en vivo ya está desplegado.
+  desplegar-cloudflare:
+    name: Desplegar la copia de Cloudflare
+    if: vars.DESPLEGAR_EN_CLOUDFLARE == 'si'
+    needs: construir
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: alojamiento
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+      - name: Preparar dist/
+        run: |
+          mkdir dist
+          tar -xf artifact.tar -C dist
+          cp alojamiento/_headers alojamiento/_redirects alojamiento/.assetsignore dist/
+      - name: Desplegar
+        run: npx --yes wrangler@4.151.1 deploy --config alojamiento/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
   # El aviso a los buscadores por IndexNow — Bing, Yandex, Naver y Seznam.
   #
   # Va en un trabajo aparte y con `needs: desplegar` por una razón que no es de orden sino

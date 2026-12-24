@@ -117,6 +117,8 @@ export interface MedidaDeDist {
 export interface UmbralesDePeso {
   aviso: number;
   tope: number;
+  avisoDeFicheros: number;
+  topeDeFicheros: number;
   topeDePng: number | undefined;
   avisoDeFiltrosYMapa: number;
 }
@@ -199,6 +201,19 @@ export function veredictoDePeso(
 }
 
 /**
+ * El veredicto del número de ficheros, con los bordes del peso. Es el límite de Cloudflare, que
+ * cuenta ficheros y no bytes (DESPLIEGUE.md §8).
+ */
+export function veredictoDeFicheros(
+  juzgado: Juzgado,
+  umbrales: { avisoDeFicheros: number; topeDeFicheros: number },
+): VeredictoDePeso {
+  if (juzgado.ficheros > umbrales.topeDeFicheros) return 'sobre-el-tope';
+  if (juzgado.ficheros > umbrales.avisoDeFicheros) return 'aviso';
+  return 'por-debajo';
+}
+
+/**
  * El veredicto del número de PNG (AD-16). Sin tope, solo se informa; igualarlo no avisa;
  * pasarlo avisa. Nunca rompe: es el disparador de una deuda, no un techo.
  */
@@ -238,7 +253,7 @@ export interface ParteDePeso {
    * Los dos veredictos, cuando hay algo que juzgar. Sin nada que juzgar se omiten, igual que
    * las cifras: un «por debajo» sobre cero bytes sería un veredicto inventado.
    */
-  veredictos?: { peso: VeredictoDePeso; png: VeredictoDePng; filtrosYMapa: VeredictoDeFiltrosYMapa };
+  veredictos?: { peso: VeredictoDePeso; numeroDeFicheros: VeredictoDePeso; png: VeredictoDePng; filtrosYMapa: VeredictoDeFiltrosYMapa };
 }
 
 const MIB = 1024 * 1024;
@@ -361,6 +376,7 @@ export function parteDePeso(
   }
 
   const peso = veredictoDePeso(juzgado, umbrales);
+  const numeroDeFicheros = veredictoDeFicheros(juzgado, umbrales);
   const png = veredictoDePng(juzgado, umbrales.topeDePng);
   const filtrosYMapa = veredictoDeFiltrosYMapa(medida, umbrales.avisoDeFiltrosYMapa);
   const cifras = [
@@ -381,11 +397,13 @@ export function parteDePeso(
     umbrales.topeDePng === undefined
       ? `PNG: ${milesEnEspañol(juzgado.png)}, sin tope (TOPE_DE_PNG_DE_DIST no tiene valor): solo se informa.`
       : `PNG: ${milesEnEspañol(juzgado.png)}, tope en ${milesEnEspañol(umbrales.topeDePng)}.`,
+    `Número de ficheros, sin lo que rota: ${milesEnEspañol(juzgado.ficheros)}; aviso en ` +
+      `${milesEnEspañol(umbrales.avisoDeFicheros)}, tope en ${milesEnEspañol(umbrales.topeDeFicheros)}.`,
     cifraDeFiltrosYMapa(medida, umbrales.avisoDeFiltrosYMapa),
   ];
 
   const avisos: string[] = [];
-  let error: string | undefined;
+  const errores: string[] = [];
 
   if (peso === 'aviso') {
     avisos.push(
@@ -398,13 +416,29 @@ export function parteDePeso(
     );
   }
   if (peso === 'sobre-el-tope') {
-    error =
+    errores.push(
       `dist/ pesa ${bytesYMiB(juzgado.bytes)} sin lo que rota con la jornada y pasa el tope de ` +
       `${bytesYMiB(umbrales.tope)} en ${bytesYMiB(juzgado.bytes - umbrales.tope)}: ` +
       'TOPE_DE_PESO_DE_DIST en src/lib/umbrales.ts. La construcción se detiene para no ' +
       'desplegar por encima del techo del alojamiento: en el flujo de publicación el artefacto ' +
       'no se sube y sigue servido el sitio anterior. Qué hacer —adelgazar dist/, mudar el ' +
-      'alojamiento o mover el tope— lo decide Héctor.';
+      'alojamiento o mover el tope— lo decide Héctor.',
+    );
+  }
+  if (numeroDeFicheros === 'aviso') {
+    avisos.push(
+      `Aviso de ficheros: dist/ trae ${ficheros(juzgado.ficheros)}, por encima del aviso de ` +
+        `${milesEnEspañol(umbrales.avisoDeFicheros)} (AVISO_DE_FICHEROS_DE_DIST) y sin pasar del tope de ` +
+        `${milesEnEspañol(umbrales.topeDeFicheros)} (TOPE_DE_FICHEROS_DE_DIST), en src/lib/umbrales.ts. ` +
+        'La construcción sigue; qué hacer antes de llegar al tope lo decide Héctor.',
+    );
+  }
+  if (numeroDeFicheros === 'sobre-el-tope') {
+    errores.push(
+      `dist/ trae ${ficheros(juzgado.ficheros)} y pasa el tope de ${milesEnEspañol(umbrales.topeDeFicheros)}: ` +
+        'TOPE_DE_FICHEROS_DE_DIST en src/lib/umbrales.ts. La construcción se detiene para no desplegar ' +
+        'por encima de lo que admite Cloudflare por versión; qué hacer lo decide Héctor.',
+    );
   }
   if (png === 'sobre-el-tope') {
     avisos.push(
@@ -430,7 +464,7 @@ export function parteDePeso(
   return {
     cifras,
     avisos: avisos.map((aviso) => anotado('warning', aviso, opciones.anotar)),
-    ...(error === undefined ? {} : { error: anotado('error', error, opciones.anotar) }),
-    veredictos: { peso, png, filtrosYMapa },
+    ...(errores.length === 0 ? {} : { error: anotado('error', errores.join(' '), opciones.anotar) }),
+    veredictos: { peso, numeroDeFicheros, png, filtrosYMapa },
   };
 }

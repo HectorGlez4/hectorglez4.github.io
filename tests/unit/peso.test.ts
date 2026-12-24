@@ -19,9 +19,12 @@ import {
 import { RUTA_DEL_MAPA_DE_OBRAS } from '../../src/lib/busqueda.ts';
 import {
   AVISO_DE_BYTES_DE_FILTROS_Y_MAPA,
+  AVISO_DE_FICHEROS_DE_DIST,
   AVISO_DE_PESO_DE_DIST,
   MAX_BYTES_DEL_DIRECTORIO_DE_OBRAS,
+  TECHO_DE_FICHEROS_DEL_ALOJAMIENTO,
   TECHO_DE_PESO_DEL_ALOJAMIENTO,
+  TOPE_DE_FICHEROS_DE_DIST,
   TOPE_DE_PESO_DE_DIST,
   TOPE_DE_PNG_DE_DIST,
 } from '../../src/lib/umbrales.ts';
@@ -78,7 +81,7 @@ const esFichero = (ruta: string): boolean => existsSync(ruta) && statSync(ruta).
  * Umbrales pequeños y legibles para los casos: aviso en 1.000 bytes, tope en 2.000; y el de los
  * filtros con el mapa (27.3), en 100.
  */
-const UMBRALES: UmbralesDePeso = { aviso: 1_000, tope: 2_000, topeDePng: undefined, avisoDeFiltrosYMapa: 100 };
+const UMBRALES: UmbralesDePeso = { aviso: 1_000, tope: 2_000, avisoDeFicheros: 10, topeDeFicheros: 20, topeDePng: undefined, avisoDeFiltrosYMapa: 100 };
 
 /** Un `dist/` cuyo único fichero juzgado pesa `bytes`, con lo que rota al lado. */
 function distQueJuzga(bytes: number, rota = 10): FicheroDeDist[] {
@@ -252,7 +255,7 @@ describe('Historia 24.2 — el parte', () => {
     const parte = parteDePeso(medirDist(distQueJuzga(500)), UMBRALES);
     expect(parte.avisos).toEqual([]);
     expect(parte.error).toBeUndefined();
-    expect(parte.veredictos).toEqual({ peso: 'por-debajo', png: 'sin-tope', filtrosYMapa: 'sin-medir' });
+    expect(parte.veredictos).toEqual({ peso: 'por-debajo', numeroDeFicheros: 'por-debajo', png: 'sin-tope', filtrosYMapa: 'sin-medir' });
   });
 
   it('las cifras dicen cuánto queda hasta el umbral siguiente, o cuánto se pasa del tope', () => {
@@ -290,8 +293,8 @@ describe('Historia 24.2 — el parte', () => {
     const conUno = parteDePeso(medirDist(distQueJuzga(1)), UMBRALES);
     expect(conUno.error).toBeUndefined();
     // Historia 27.3 — la sexta, la de los filtros con el mapa.
-    expect(conUno.cifras).toHaveLength(6);
-    expect(conUno.veredictos).toEqual({ peso: 'por-debajo', png: 'sin-tope', filtrosYMapa: 'sin-medir' });
+    expect(conUno.cifras).toHaveLength(7);
+    expect(conUno.veredictos).toEqual({ peso: 'por-debajo', numeroDeFicheros: 'por-debajo', png: 'sin-tope', filtrosYMapa: 'sin-medir' });
   });
 
   it('la primera línea dice si pagefind/ está, y no lo da por incluido cuando falta', () => {
@@ -371,6 +374,8 @@ describe('Historia 24.2 — el parte', () => {
     const umbrales = {
       aviso: AVISO_DE_PESO_DE_DIST,
       tope: TOPE_DE_PESO_DE_DIST,
+      avisoDeFicheros: AVISO_DE_FICHEROS_DE_DIST,
+      topeDeFicheros: TOPE_DE_FICHEROS_DE_DIST,
       topeDePng: undefined,
       avisoDeFiltrosYMapa: AVISO_DE_BYTES_DE_FILTROS_Y_MAPA,
     };
@@ -463,7 +468,7 @@ describe('Historia 27.3 — los filtros de Pagefind con el mapa de rótulos, en 
     for (const anotar of [false, true]) {
       const parte = parteDePeso(medirDist(conFiltrosYMapa(60, 41)), UMBRALES, { anotar });
       expect(parte.error).toBeUndefined();
-      expect(parte.veredictos).toEqual({ peso: 'por-debajo', png: 'sin-tope', filtrosYMapa: 'aviso' });
+      expect(parte.veredictos).toEqual({ peso: 'por-debajo', numeroDeFicheros: 'por-debajo', png: 'sin-tope', filtrosYMapa: 'aviso' });
       expect(parte.avisos).toHaveLength(1);
       const [aviso] = parte.avisos;
       expect(aviso).toMatch(anotar ? /^::warning::Aviso de filtros y mapa: /u : /^Aviso de filtros y mapa: /u);
@@ -506,7 +511,7 @@ describe('Historia 27.3 — los filtros de Pagefind con el mapa de rótulos, en 
       medirDist([...conFiltrosYMapa(600, 600), { ruta: 'cita/otra/index.html', bytes: 2_000 }]),
       UMBRALES,
     );
-    expect(parte.veredictos).toEqual({ peso: 'sobre-el-tope', png: 'sin-tope', filtrosYMapa: 'aviso' });
+    expect(parte.veredictos).toEqual({ peso: 'sobre-el-tope', numeroDeFicheros: 'por-debajo', png: 'sin-tope', filtrosYMapa: 'aviso' });
     expect(parte.error).toBeDefined();
     expect(parte.avisos.some((a) => a.startsWith('Aviso de filtros y mapa'))).toBe(true);
   });
@@ -526,6 +531,41 @@ describe('Historia 24.2 — el formato de las cifras', () => {
     [1_024 * 1_024 * 1_500.5, '1.500,5 MiB'],
   ])('%d bytes son %s', (bytes, texto) => {
     expect(enMiB(bytes)).toBe(texto);
+  });
+});
+
+describe('El número de ficheros, el límite de Cloudflare', () => {
+  const distDe = (n: number) =>
+    medirDist([
+      ...Array.from({ length: n }, (_, i) => ({ ruta: `cita/c${i}/index.html`, bytes: 1 })),
+      ...FICHEROS_QUE_ROTAN_CON_LA_JORNADA.map((ruta) => ({ ruta, bytes: 1 })),
+    ]);
+
+  it('0 < aviso < tope < techo, con sitio para lo que rota', () => {
+    expect(AVISO_DE_FICHEROS_DE_DIST).toBeGreaterThan(0);
+    expect(TOPE_DE_FICHEROS_DE_DIST).toBeGreaterThan(AVISO_DE_FICHEROS_DE_DIST);
+    expect(TOPE_DE_FICHEROS_DE_DIST + FICHEROS_QUE_ROTAN_CON_LA_JORNADA.length).toBeLessThan(
+      TECHO_DE_FICHEROS_DEL_ALOJAMIENTO,
+    );
+  });
+
+  it('igualar el aviso no avisa e igualar el tope no rompe', () => {
+    expect(parteDePeso(distDe(10), UMBRALES).avisos).toEqual([]);
+    const enElTope = parteDePeso(distDe(20), UMBRALES);
+    expect(enElTope.avisos.join()).toContain('AVISO_DE_FICHEROS_DE_DIST');
+    expect(enElTope.error).toBeUndefined();
+  });
+
+  it('pasar el tope detiene la construcción y lo nombra', () => {
+    const parte = parteDePeso(distDe(21), UMBRALES);
+    expect(parte.veredictos?.numeroDeFicheros).toBe('sobre-el-tope');
+    expect(parte.error).toContain('TOPE_DE_FICHEROS_DE_DIST');
+  });
+
+  it('pasar los dos topes dice los dos', () => {
+    const parte = parteDePeso(distDe(21), { ...UMBRALES, aviso: 1, tope: 2 });
+    expect(parte.error).toContain('TOPE_DE_PESO_DE_DIST');
+    expect(parte.error).toContain('TOPE_DE_FICHEROS_DE_DIST');
   });
 });
 

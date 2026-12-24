@@ -27,7 +27,9 @@ import {
 } from '../tools/lib/peso.ts';
 import {
   AVISO_DE_BYTES_DE_FILTROS_Y_MAPA,
+  AVISO_DE_FICHEROS_DE_DIST,
   AVISO_DE_PESO_DE_DIST,
+  TOPE_DE_FICHEROS_DE_DIST,
   TOPE_DE_PESO_DE_DIST,
   TOPE_DE_PNG_DE_DIST,
 } from '../src/lib/umbrales.ts';
@@ -108,6 +110,8 @@ if (listado !== undefined) {
     {
       aviso: AVISO_DE_PESO_DE_DIST,
       tope: TOPE_DE_PESO_DE_DIST,
+      avisoDeFicheros: AVISO_DE_FICHEROS_DE_DIST,
+      topeDeFicheros: TOPE_DE_FICHEROS_DE_DIST,
       topeDePng: TOPE_DE_PNG_DE_DIST,
       avisoDeFiltrosYMapa: AVISO_DE_BYTES_DE_FILTROS_Y_MAPA,
     },

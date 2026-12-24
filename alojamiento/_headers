@@ -1,0 +1,11 @@
+# Lo que GitHub Pages manda hoy en todo: diez minutos de caché y acceso desde otros orígenes.
+/*
+  Cache-Control: public, max-age=600
+  Access-Control-Allow-Origin: *
+
+# Sin caché larga para `/_astro/`: la cabecera se aplica también a los 404, y uno servido a mitad
+# de un despliegue se quedaría un año en el navegador.
+
+# La copia de prueba no compite con el dominio en los buscadores.
+https://:worker.:cuenta.workers.dev/*
+  X-Robots-Tag: noindex

@@ -137,7 +137,7 @@ describe('Historia 11.2 — el censo de pendientes de cotejo', () => {
 /**
  * AD-22 — La red vive **solo** en la cáscara exterior de `tools/`.
  *
- * Diez excepciones, las diez escritas y con nombre. Una excepción escrita se revisa; un
+ * Once excepciones, las once escritas y con nombre. Una excepción escrita se revisa; un
  * punto ciego, no:
  *
  *   · `tools/recuperar.ts` es la cáscara exterior de las herramientas de editor: la única
@@ -176,6 +176,9 @@ describe('Historia 11.2 — el censo de pendientes de cotejo', () => {
  *   · `tools/avisar.ts` es la cáscara del aviso a IndexNow: avisa a los buscadores de lo ya
  *     publicado y corre en el flujo de trabajo detrás del despliegue (`needs: desplegar`). El
  *     build no la invoca, así que sigue construyendo sin internet.
+ *   · `tools/comparar-alojamiento.ts` pide las mismas rutas al sitio en vivo y a otro
+ *     alojamiento, y enseña las diferencias antes de mover el DNS (DESPLIEGUE.md §8). Solo lee y
+ *     no escribe nada. El build no la invoca y ningún paso de CI la ejecuta.
  *   · `src/components/Busqueda.astro` es el guion de `/buscar/` —Historia 27.3— y la única
  *     excepción que corre en el navegador del visitante y no en una herramienta: al elegir un
  *     Autor pide al propio sitio el mapa de rótulos de las Obras que el build ya escribió en
@@ -227,6 +230,10 @@ describe('AD-22 — la red vive solo en la cáscara exterior de tools/', () => {
     [
       'tools/avisar.ts',
       'la cáscara del aviso a IndexNow: avisa a los buscadores de lo ya publicado, y corre en el flujo de trabajo con needs: desplegar — el build no la invoca, así que sigue construyendo sin internet',
+    ],
+    [
+      'tools/comparar-alojamiento.ts',
+      'la comprobación previa a mudar de alojamiento (DESPLIEGUE.md §8): pide las mismas rutas al sitio en vivo y a la copia y solo informa — el build no la invoca y ningún paso de CI la ejecuta',
     ],
     [
       'tools/medicion.ts',
@@ -354,16 +361,18 @@ describe('AD-22 — la red vive solo en la cáscara exterior de tools/', () => {
     expect(tieneLlamadaDeRed(codigo.replace(delMapa, ''))).toBe(false);
   });
 
-  it('no hay más excepciones que esas diez', () => {
-    // Añadir una undécima tiene que ser un cambio deliberado de esta prueba. La octava,
+  it('no hay más excepciones que esas once', () => {
+    // Añadir una duodécima tiene que ser un cambio deliberado de esta prueba. La octava,
     // `tools/medicion.ts`, la añadió la Historia 23.2; la novena, el guion de `/buscar/`, la
     // Historia 27.3, y es la única que corre en el navegador y no en una herramienta; la
-    // décima, `tools/atribuida.ts`, la Historia 35.10 (la semilla de BrainyQuote).
+    // décima, `tools/atribuida.ts`, la Historia 35.10 (la semilla de BrainyQuote); la undécima,
+    // `tools/comparar-alojamiento.ts`, la preparación de la mudanza a Cloudflare.
     expect([...EXCEPCIONES.keys()].sort()).toEqual([
       'astro.config.mjs',
       'src/components/Busqueda.astro',
       'tools/atribuida.ts',
       'tools/avisar.ts',
+      'tools/comparar-alojamiento.ts',
       'tools/epocas.ts',
       'tools/indexacion.ts',
       'tools/ingreso.ts',
@@ -460,6 +469,8 @@ describe('AD-22 — la red vive solo en la cáscara exterior de tools/', () => {
      *   garantía que esta prueba defiende —`npm run build` sigue construyendo sin internet—
      *   y además lo único correcto, porque avisar antes de desplegar manda al buscador a la
      *   versión anterior.
+     * - `tools/comparar-alojamiento.ts` compara el sitio en vivo con otro alojamiento antes de
+     *   mover el DNS. **El build no lo llama** y ningún paso de CI lo ejecuta.
      * - `tools/medicion.ts` despliega el receptor de la medición y lo comprueba con balizas de
      *   prueba que envía con `fetch` (Historia 23.2). **El build no lo llama** y ningún paso de
      *   CI lo ejecuta: lo corre Héctor, desde la rama que cambia el vocabulario (AD-14).
@@ -477,6 +488,7 @@ describe('AD-22 — la red vive solo en la cáscara exterior de tools/', () => {
       'src/components/Busqueda.astro',
       'tools/atribuida.ts',
       'tools/avisar.ts',
+      'tools/comparar-alojamiento.ts',
       'tools/epocas.ts',
       'tools/indexacion.ts',
       'tools/ingreso.ts',
