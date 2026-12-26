@@ -192,7 +192,8 @@ test.describe('Historia 30.5 — copiar una Referencia pide su evento', () => {
       await page.getByRole('button', { name: `Copiar ${rotulo}`, exact: true }).click();
       await expect(region(page)).toHaveText('Copiado.');
     }
-    expect(await emitidosDeCopiar(page)).toEqual(
+    // «Copiado.» de la pulsación anterior sigue puesto: se espera a los eventos, no al texto.
+    await expect.poll(() => emitidosDeCopiar(page)).toEqual(
       Array.from({ length: 4 }, () => ({ evento: EVENTOS.copiadoDeReferencia, datos: null, destino: null })),
     );
   });
@@ -233,7 +234,8 @@ test.describe('Historia 30.5 — copiar una Referencia pide su evento', () => {
     await expect(page.locator('[data-inserta-esta-cita] > [role="status"]')).toHaveText('Copiado.');
     await page.getByRole('button', { name: 'Copiar MLA', exact: true }).click();
     await expect(region(page)).toHaveText('Copiado.');
-    expect((await emitidosDeCopiar(page)).map((e) => e.evento)).toEqual([
+    // «Copiado.» de la pulsación anterior sigue puesto: se espera a los eventos, no al texto.
+    await expect.poll(async () => (await emitidosDeCopiar(page)).map((e) => e.evento)).toEqual([
       EVENTOS.copiado,
       EVENTOS.copiadoDeReferencia,
       EVENTOS.copiadoDeFragmento,
