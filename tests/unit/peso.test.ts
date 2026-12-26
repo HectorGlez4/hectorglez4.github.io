@@ -573,7 +573,7 @@ describe('Historia 24.2 — el paso va al final de npm run build', () => {
   it('después de Astro y de Pagefind, en la orden que corren el CI y Playwright', () => {
     const paquete = JSON.parse(readFileSync(resolve(RAIZ, 'package.json'), 'utf8'));
     expect(paquete.scripts.build).toMatch(
-      /^astro build && pagefind --site dist [^&]*&& tsx integraciones\/peso\.ts$/u,
+      /^astro build && tsx integraciones\/adelgazar\.ts && pagefind --site dist [^&]*&& tsx integraciones\/peso\.ts$/u,
     );
   });
 

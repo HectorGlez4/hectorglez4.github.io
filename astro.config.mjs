@@ -295,6 +295,10 @@ export default defineConfig({
    *   `styles` va explícito en las dos familias porque su valor por omisión es
    *   `['normal', 'italic']`: Inter no declaraba estilos y traía cursivas igual.
    *
+   * El peso es un rango y no una lista: el fichero es variable y Google sirve el mismo para
+   * 400 y para 600. Con `[400, 600]` cada `@font-face` salía dos veces, igual salvo el peso, en
+   * todas las páginas: 1,1 KB en cada una. El sitio sigue usando solo esos dos pesos.
+   *
    * Que siga siendo verdad no depende de que alguien lo recuerde. `coberturaTipografica()`
    * —arriba, en `integrations`— rompe el build si una página publicada contiene un
    * carácter que las caras declaradas aquí no saben componer. Ampliar esta lista ensancha
@@ -306,7 +310,7 @@ export default defineConfig({
       name: 'Source Serif 4',
       cssVariable: '--fuente-serif',
       subsets: ['latin'],
-      weights: [400, 600],
+      weights: ['400 600'],
       styles: ['normal'],
       fallbacks: ['Georgia', 'Times New Roman', 'serif'],
     },
@@ -315,7 +319,7 @@ export default defineConfig({
       name: 'Inter',
       cssVariable: '--fuente-sans',
       subsets: ['latin'],
-      weights: [400, 600],
+      weights: ['400 600'],
       styles: ['normal'],
       fallbacks: ['system-ui', 'sans-serif'],
     },

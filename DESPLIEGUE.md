@@ -159,8 +159,15 @@ techo no se ve al construir, se ve al publicar, y sin decir cuánto sobra. Por e
 `npm run build` termina con un paso que lo mide (Historia 24.2):
 
 ```
-astro build && pagefind --site dist --force-language es && tsx integraciones/peso.ts
+astro build && tsx integraciones/adelgazar.ts && pagefind --site dist --force-language es && tsx integraciones/peso.ts
 ```
+
+**Antes de Pagefind, las páginas se adelgazan** (`integraciones/adelgazar.ts`, 2026-12-25, decisión
+de Héctor): los nombres de ámbito de Astro (`data-astro-cid-…`) pasan a dos o tres caracteres y los
+guiones en línea se minifican. No cambia lo que se ve ni añade peticiones. Un nombre que también
+use una hoja de `/_astro/` se queda largo, porque esa hoja se guarda en caché con su nombre de
+siempre. `astro build` a secas no lo hace, y por eso las pruebas de `dist/` leen las páginas tal
+como Astro las escribe.
 
 **Qué mide.** La suma de los tamaños de fichero de `dist/` —bytes, no los bloques de `du`,
 que dependen del disco de quien construye— **después de Pagefind**, así que `dist/pagefind/`

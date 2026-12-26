@@ -14,6 +14,8 @@ import {
   construirConCorpus,
   limpiar,
 } from './ayuda/construir.js';
+import { ambitosDe } from '../../tools/lib/adelgazar.ts';
+import { guionesEnLinea } from './ayuda/guion.ts';
 import { FICHEROS_QUE_ROTAN_CON_LA_JORNADA } from '../../tools/lib/peso.ts';
 import { descodificarCbor, diferenciasDeIndice, esFicheroDeIndice, indiceDe } from './ayuda/indice-de-pagefind.ts';
 import { milesEnEspañol } from '../../src/lib/formato.ts';
@@ -207,6 +209,30 @@ describe('Historia 24.2 — el peso de dist/, construido', () => {
   it('los cinco ficheros que rotan con la jornada existen en dist/', () => {
     for (const ruta of FICHEROS_QUE_ROTAN_CON_LA_JORNADA) {
       expect(huellaAntes.has(ruta), ruta).toBe(true);
+    }
+  });
+
+  it('las páginas salen adelgazadas: ámbitos cortos, guiones minificados y cada fuente una vez', async () => {
+    expect(construccion.salida).toMatch(/^Páginas adelgazadas: \d+ de \d+, [\d.]+ bytes menos\.$/mu);
+    const rutas = [...huellaAntes.keys()];
+    const deHojas = new Set<string>();
+    for (const ruta of rutas.filter((r) => /\.(?:css|js)$/u.test(r))) {
+      for (const ambito of ambitosDe(await readFile(join(dist, ruta), 'utf8'))) deHojas.add(ambito);
+    }
+    const paginas = rutas.filter((r) => r.endsWith('.html'));
+    expect(paginas).toContain('cita/seneca-la-vida-si-sabes-usarla/index.html');
+    for (const ruta of paginas) {
+      const html = await readFile(join(dist, ruta), 'utf8');
+      // Solo conserva el nombre largo lo que también nombra un fichero aparte.
+      for (const ambito of ambitosDe(html)) expect(deHojas.has(ambito), `${ruta}: ${ambito}`).toBe(true);
+      expect(html, ruta).toMatch(/<body _[a-z0-9]+/u);
+      expect(html, ruta).toMatch(/\[_[a-z0-9]+\]/u);
+      for (const guion of guionesEnLinea(html)) expect(guion, ruta).not.toMatch(/\n\s/u);
+      const caras = [...html.matchAll(/@font-face\{[^}]*\}/gu)].map((m) => m[0]);
+      expect(caras.length, ruta).toBeGreaterThan(0);
+      const sinPeso = caras.map((cara) => cara.replace(/font-weight:[^;}]*;?/u, ''));
+      expect(new Set(sinPeso).size, ruta).toBe(caras.length);
+      for (const cara of caras) expect(cara, ruta).toMatch(/font-weight:400 600/u);
     }
   });
 

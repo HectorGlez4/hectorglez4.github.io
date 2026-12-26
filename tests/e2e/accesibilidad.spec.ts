@@ -2053,7 +2053,8 @@ test.describe('Historia 32.4 — la página 1 de la Obra, reordenada', () => {
         nota.className = 'nota-de-la-ficha';
         nota.setAttribute('data-pagefind-ignore', '');
         for (const { name, value } of [...cabecera.attributes]) {
-          if (name.startsWith('data-astro-cid-')) nota.setAttribute(name, value);
+          // `npm run build` acorta el nombre del ámbito a `_…` (`integraciones/adelgazar.ts`).
+          if (/^(?:data-astro-cid-|_)[a-z0-9]+$/.test(name)) nota.setAttribute(name, value);
         }
         nota.textContent = 'Una nota de una línea, como las que escribe Héctor.';
         document.querySelector(selector)!.after(nota);
