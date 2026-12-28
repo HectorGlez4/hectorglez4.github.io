@@ -8,8 +8,8 @@
 # resto y no en una tarea aparte que alguien pueda desactivar creyendo que es un detalle
 # de despliegue.
 #
-# El destino es GitHub Pages porque es estático y gratuito, que es lo único que la espina
-# exige. Cambiarlo es sustituir el trabajo `desplegar`; nada más del sitio lo sabe.
+# El sitio en vivo lo sirve Cloudflare desde el 2026-12-28 (`desplegar-cloudflare`). GitHub Pages
+# (`desplegar`) recibe el mismo artefacto y es la vuelta atrás: DESPLIEGUE.md §8.
 
 name: Publicar
 
@@ -154,13 +154,13 @@ jobs:
       - id: despliegue
         uses: actions/deploy-pages@v4
 
-  # La copia en Cloudflare Workers, para la mudanza de alojamiento (DESPLIEGUE.md §8). Sube el
-  # mismo artefacto que GitHub Pages, sin volver a construir.
+  # El sitio en vivo, en Cloudflare Workers (DESPLIEGUE.md §8). Sube el mismo artefacto que
+  # GitHub Pages, sin volver a construir.
   #
-  # Apagada mientras la variable `DESPLEGAR_EN_CLOUDFLARE` del repositorio no valga «si». Nada
-  # depende de este trabajo: si falla, se ve en rojo y el sitio en vivo ya está desplegado.
+  # Si falla, el dominio sigue sirviendo la versión anterior. Se apaga con la variable
+  # `DESPLEGAR_EN_CLOUDFLARE` del repositorio, y solo tras devolver el dominio a GitHub Pages.
   desplegar-cloudflare:
-    name: Desplegar la copia de Cloudflare
+    name: Desplegar en Cloudflare
     if: vars.DESPLEGAR_EN_CLOUDFLARE == 'si'
     needs: construir
     runs-on: ubuntu-latest
@@ -187,7 +187,7 @@ jobs:
 
   # El aviso a los buscadores por IndexNow — Bing, Yandex, Naver y Seznam.
   #
-  # Va en un trabajo aparte y con `needs: desplegar` por una razón que no es de orden sino
+  # Va en un trabajo aparte y espera a los dos despliegues por una razón que no es de orden sino
   # de verdad: IndexNow acude a la URL avisada casi al momento, y avisar antes de que el
   # despliegue termine la manda a la versión anterior. Sería peor que no avisar.
   #
@@ -200,7 +200,9 @@ jobs:
   # trabajo, que es donde tiene que verse, y no arrastra al resto.
   avisar:
     name: Avisar a los buscadores
-    needs: desplegar
+    needs: [desplegar, desplegar-cloudflare]
+    # Con Cloudflare apagado su trabajo se salta, y el aviso sale igual: sirve GitHub Pages.
+    if: ${{ !cancelled() && needs.desplegar.result == 'success' && needs.desplegar-cloudflare.result != 'failure' }}
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:

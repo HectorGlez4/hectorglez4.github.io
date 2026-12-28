@@ -7,7 +7,7 @@ import { WRANGLER } from '../../tools/lib/medicion.ts';
 const RAIZ = resolve(import.meta.dirname, '../..');
 const leer = (ruta: string) => readFileSync(resolve(RAIZ, ruta), 'utf8');
 
-describe('La copia del sitio en Cloudflare (DESPLIEGUE.md §8)', () => {
+describe('El sitio en Cloudflare (DESPLIEGUE.md §8)', () => {
   const reglas = leer('alojamiento/_redirects')
     .split('\n')
     .filter((linea) => linea !== '' && !linea.startsWith('#'))
@@ -30,9 +30,9 @@ describe('La copia del sitio en Cloudflare (DESPLIEGUE.md §8)', () => {
     expect(familias.filter((familia) => !conRegla.has(familia))).toEqual([]);
   });
 
-  it('el trabajo está apagado por omisión, sube el artefacto construido y nada depende de él', () => {
+  it('el trabajo sube el artefacto construido, y los buscadores se avisan solo si no falló', () => {
     const { jobs } = parsearYaml(leer('.github/workflows/publicar.yml')) as {
-      jobs: Record<string, { if?: string; needs?: string; steps: { run?: string }[] }>;
+      jobs: Record<string, { if?: string; needs?: string | string[]; steps: { run?: string }[] }>;
     };
     const trabajo = jobs['desplegar-cloudflare'];
     expect(trabajo?.if).toBe("vars.DESPLEGAR_EN_CLOUDFLARE == 'si'");
@@ -40,6 +40,11 @@ describe('La copia del sitio en Cloudflare (DESPLIEGUE.md §8)', () => {
     const ordenes = (trabajo?.steps ?? []).map((paso) => paso.run ?? '').join('\n');
     expect(ordenes).toContain(WRANGLER);
     expect(ordenes).not.toMatch(/npm run build|astro build/u);
-    for (const otro of Object.values(jobs)) expect(otro.needs).not.toBe('desplegar-cloudflare');
+    expect(jobs.avisar?.needs).toEqual(['desplegar', 'desplegar-cloudflare']);
+    expect(jobs.avisar?.if).toContain("needs.desplegar-cloudflare.result != 'failure'");
+  });
+
+  it('la ruta del dominio no se declara en wrangler.toml: el token de GitHub no puede tocarla', () => {
+    expect(leer('alojamiento/wrangler.toml')).not.toMatch(/^\s*(?:routes?\s*=|\[\[routes)/mu);
   });
 });

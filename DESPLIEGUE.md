@@ -50,6 +50,9 @@ Dónde vive el sitio, y por qué el nombre del repositorio no es decorativo:
   Es lo que exige `publicar.yml`: con la otra opción el flujo sube el artefacto y no se
   publica nunca, sin que nada falle.
 
+> **Desde el 2026-12-28 el dominio lo sirve Cloudflare** y el DNS se edita allí, no en GoDaddy:
+> §8. Lo que sigue describe GitHub Pages, que queda como vuelta atrás.
+
 A mano, una vez (necesita la cuenta del registrador y la del repositorio):
 
 1. En el registrador de `sabiduriadebolsillo.net`, apuntar el ápice a GitHub Pages con
@@ -84,7 +87,7 @@ pendiente en el repositorio.
 Cómo comprobar que quedó bien, sin entrar en ningún panel:
 
 ```bash
-dig +short A sabiduriadebolsillo.net            # las cuatro IPs de GitHub Pages
+dig +short A sabiduriadebolsillo.net            # dos IPs de Cloudflare (§8)
 curl -sI https://sabiduriadebolsillo.net | head -1
 curl -sI https://www.sabiduriadebolsillo.net | head -1   # 301 hacia el ápice
 curl -sI https://hectorglez4.github.io | head -1         # 301 hacia el ápice
@@ -121,6 +124,9 @@ curl -s https://sabiduriadebolsillo.net/sitemap-0.xml \
 ```
 
 ### El techo de caché del hospedaje
+
+> Desde el 2026-12-28 sirve Cloudflare con `alojamiento/_headers`, que conserva los diez minutos
+> a propósito. Lo que sigue es el porqué de GitHub Pages.
 
 GitHub Pages sirve **todo** con `cache-control: max-age=600` y no ofrece forma de
 cambiarlo: no hay `_headers`, ni `netlify.toml`, ni panel donde tocarlo. Se comprueba en
@@ -1718,12 +1724,13 @@ GitHub Pages admite 1 GB por sitio y el tope de `dist/` son 900 MiB. Cloudflare 
 no limita el peso total: limita a 100.000 ficheros por versión, unas 24.000 Citas. Servir
 ficheros estáticos no se cobra por petición; el plan cuesta un mínimo de 5 USD al mes.
 
-Todo está preparado y apagado. La configuración vive en `alojamiento/`, aparte del receptor de
+**El dominio lo sirve Cloudflare desde el 2026-12-28.** La fase 3 está sin hacer: el tope de
+`dist/` sigue en 900 MiB. La configuración vive en `alojamiento/`, aparte del receptor de
 `medicion/`, y no lleva código: solo ficheros.
 
 | Fichero | Qué hace |
 |---|---|
-| `wrangler.toml` | El Worker `sabiduria-de-bolsillo`, publicado solo en `workers.dev` |
+| `wrangler.toml` | El Worker `sabiduria-de-bolsillo`. La ruta del dominio está en el panel, no aquí |
 | `_redirects` | La forma sin barra final, con 301. Sin él Cloudflare contesta 307 |
 | `_headers` | La caché de 10 minutos de hoy, y `noindex` en `workers.dev` |
 | `.assetsignore` | Deja fuera `CNAME`, que solo lee GitHub |
@@ -1731,7 +1738,7 @@ Todo está preparado y apagado. La configuración vive en `alojamiento/`, aparte
 **Una familia de páginas nueva necesita su regla en `_redirects`**; lo exige
 `tests/unit/alojamiento.test.ts`.
 
-### Fase 1 — la copia de prueba. El sitio en vivo no cambia
+### Fase 1 — la copia de prueba (hecha el 2026-12-26)
 
 Los pasos 1 a 3 son de Héctor: contratan, crean una credencial y la guardan.
 
@@ -1739,7 +1746,7 @@ Los pasos 1 a 3 son de Héctor: contratan, crean una credencial y la guardan.
 2. Crear un token de API con la plantilla **Edit Cloudflare Workers**, limitado a esa cuenta.
 3. En GitHub, **Settings → Secrets and variables → Actions**: los secretos `CLOUDFLARE_API_TOKEN`
    y `CLOUDFLARE_ACCOUNT_ID`, y la variable `DESPLEGAR_EN_CLOUDFLARE` con el valor `si`.
-4. Lanzar el flujo **Publicar**. El trabajo «Desplegar la copia de Cloudflare» sube el mismo
+4. Lanzar el flujo **Publicar**. El trabajo «Desplegar en Cloudflare» sube el mismo
    artefacto que GitHub Pages y escribe al final la dirección de `workers.dev`.
 5. Comparar la copia con el sitio en vivo:
 
@@ -1753,29 +1760,34 @@ Cloudflare los redirige a `/` y a `/404`. Nada los enlaza.
 Falta además pasar NFR-7 contra la copia antes de seguir: el servidor cambia, y la velocidad
 no se ha medido. Dejar la copia unos días desplegándose sola antes de la fase 2.
 
-### Fase 2 — el dominio
+### Fase 2 — el dominio (hecha el 2026-12-28)
 
-Todos estos pasos son de Héctor. Hasta el 4, el sitio lo sigue sirviendo GitHub.
+Lo que hay puesto en Cloudflare, zona `sabiduriadebolsillo.net` del plan gratuito:
 
-1. En Cloudflare, añadir `sabiduriadebolsillo.net` como zona (plan gratuito) y comprobar los
-   registros que importa: los cuatro `A` de GitHub y `www`, **todos en «DNS only»**, y el `TXT`
-   `google-site-verification=…`. Sin ese `TXT` se pierde Search Console. El 2026-12-23 no había
-   correo (`MX`), `AAAA`, `CAA` ni DNSSEC.
-2. En GoDaddy, cambiar los servidores de nombres por los dos que da Cloudflare. Esperar a que
-   `dig +short NS sabiduriadebolsillo.net` los devuelva y la zona salga activa.
-3. En Cloudflare: activar **Always Use HTTPS**, y crear la regla de redirección 301 de
-   `www.sabiduriadebolsillo.net/*` al ápice conservando ruta y consulta, con `www` en «Proxied».
-4. Añadir a `alojamiento/wrangler.toml`, **antes de `[observability]`**, borrar los cuatro
-   registros `A` del ápice y desplegar justo después. Entre borrar y desplegar el sitio no responde:
+- **Servidores de nombres** en GoDaddy: `nash.ns.cloudflare.com` y `nucum.ns.cloudflare.com`.
+- **DNS:** los cuatro `A` de GitHub Pages y `www`, en **«Proxied»**; el `TXT`
+  `google-site-verification=…`, sin el que se pierde Search Console.
+- **Workers Routes:** `sabiduriadebolsillo.net/*` → `sabiduria-de-bolsillo`. Es lo que hace que
+  conteste el Worker y no GitHub. No se declara en `wrangler.toml`: el token de GitHub no tiene
+  permiso de zona y el despliegue fallaría.
+- **Always Use HTTPS**, y la regla 301 de `www` al ápice con ruta y consulta.
+- **Web Analytics desactivada.** Cloudflare la enciende sola al pasar un dominio a «Proxied» e
+  inyecta un guion de `static.cloudflareinsights.com` solo a los navegadores: `curl` a secas no
+  lo ve. Se comprueba pidiendo la página como uno, y tiene que dar 0:
 
-   ```toml
-   routes = [{ pattern = "sabiduriadebolsillo.net", custom_domain = true }]
-   ```
+```bash
+curl -s -A 'Mozilla/5.0 Chrome/143.0.0.0' -H 'Accept: text/html' https://sabiduriadebolsillo.net/ | grep -c cloudflareinsights
+```
 
-5. Repetir las comprobaciones de «La barra final» (§1) contra el dominio.
+- También desactivadas: Bot Preference Sync, que reescribe `robots.txt`, y «Share site and page
+  insights».
 
-**Volver atrás:** quitar el dominio del Worker y volver a poner los cuatro `A` de GitHub en
-«DNS only». GitHub Pages sigue desplegándose en cada publicación, así que sirve el sitio al día.
+Tras tocar algo de esto, repetir las comprobaciones de «La barra final» (§1).
+
+**Volver atrás:** pasar los cuatro `A` y `www` a **«DNS only»**. Nada se borra y no hay corte:
+GitHub Pages sigue desplegándose en cada publicación y sirve el sitio al día. Con el dominio en
+Cloudflare, GitHub puede no renovar su certificado (vence el 2027-03-16): después de esa fecha, la
+vuelta puede tardar lo que GitHub tarde en emitir otro.
 
 ### Fase 3 — levantar el tope de peso
 
@@ -1783,6 +1795,6 @@ Solo cuando el dominio lleve unos días en Cloudflare, porque **a partir de aqu�
 a GitHub Pages** en cuanto `dist/` pase de 1 GB. En un mismo commit, con el visto bueno de Héctor:
 
 - quitar `AVISO_DE_PESO_DE_DIST`, `TOPE_DE_PESO_DE_DIST` y su techo, y dejar el de ficheros;
-- quitar del flujo el trabajo `desplegar`, y que `avisar` dependa de `desplegar-cloudflare`;
+- quitar del flujo el trabajo `desplegar`, y que `avisar` dependa solo de `desplegar-cloudflare`;
 - dejar de subir el artefacto con `upload-pages-artifact`, que es de GitHub Pages;
 - poner al día la espina (AD-9) con `bmad-architecture`, nunca a mano.

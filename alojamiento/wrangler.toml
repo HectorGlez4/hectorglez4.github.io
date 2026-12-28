@@ -3,8 +3,10 @@
 # Aparte de `medicion/` a propósito: aquel Worker escribe en D1 y este solo sirve `dist/`
 # (AD-14). Sin `main`, servir ficheros no cuesta por petición.
 #
-# Mientras no haya `routes`, esto solo publica en workers.dev, con `noindex` (`_headers`).
-# El dominio se añade el día de la mudanza: DESPLIEGUE.md §8.
+# Desde el 2026-12-28 sirve sabiduriadebolsillo.net por una ruta puesta en el panel de Cloudflare
+# (DESPLIEGUE.md §8). No se declara aquí con `routes`: wrangler deja intacta la que hay, y
+# declararla exige un permiso de zona que el token de GitHub no tiene, así que el despliegue
+# fallaría y el sitio en vivo se quedaría en la versión anterior.
 name = "sabiduria-de-bolsillo"
 compatibility_date = "2026-08-01"
 workers_dev = true
