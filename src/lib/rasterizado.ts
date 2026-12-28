@@ -7,7 +7,7 @@
  *
  * **Por qué con paleta.** Con las opciones por omisión de `sharp` (RGBA, compresión 6) cada
  * tarjeta pesaba unos 60 KB (514 MiB en 9.107 tarjetas), y las Tarjetas Sociales eran el 56 % de `dist/`: el 19/11/2026
- * `dist/` pasó `TOPE_DE_PESO_DE_DIST` y `npm run build` se paró. Una tarjeta son colores planos
+ * `dist/` pasó el tope de 900 MiB que había entonces y `npm run build` se paró. Una tarjeta son colores planos
  * con texto suavizado —unos 496 colores, casi todos rampas de borde entre tres o cuatro tintas—,
  * así que en RGB sin alfa y con paleta de 256 colores (cuantización a calidad 100, sin tramado,
  * compresión 9) pesa un 56 % menos, y en una muestra de 203 tarjetas construidas ningún canal se

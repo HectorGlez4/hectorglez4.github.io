@@ -19,13 +19,12 @@ import { guionesEnLinea } from './ayuda/guion.ts';
 import { FICHEROS_QUE_ROTAN_CON_LA_JORNADA } from '../../tools/lib/peso.ts';
 import { descodificarCbor, diferenciasDeIndice, esFicheroDeIndice, indiceDe } from './ayuda/indice-de-pagefind.ts';
 import { milesEnEspañol } from '../../src/lib/formato.ts';
-import { TOPE_DE_PESO_DE_DIST } from '../../src/lib/umbrales.ts';
 
 /**
  * Historia 24.2 — el paso final de `npm run build`, sobre un `dist/` de verdad.
  *
  * Se construye una copia con `npm run build` —la orden entera: Astro, Pagefind y el paso— y
- * con el aviso y el tope rebajados **en la copia** bajo el peso del fixture, que es la única
+ * con el tope de ficheros rebajado **en la copia** bajo los del fixture, que es la única
  * forma de ver la construcción detenerse sin engordar el sitio (AD-21: nunca en el árbol).
  * Después, en la misma copia, se vuelve a parchear su `umbrales.ts` y se corre solo el paso,
  * que es barato, para los demás veredictos. Cada prueba escribe los umbrales que necesita
@@ -39,19 +38,19 @@ const ejecutar = promisify(execFile);
 const UMBRALES_DEL_ARBOL = readFileSync(join(RAIZ, 'src/lib/umbrales.ts'), 'utf8');
 
 /**
- * `umbrales.ts` con el aviso, el tope o el tope de PNG cambiados. Cada sustitución tiene que
+ * `umbrales.ts` con el techo de GitHub Pages, el tope de ficheros, el de PNG o los filtros cambiados. Cada sustitución tiene que
  * encontrar su línea exactamente una vez: si la declaración cambiara de forma, el parche no
  * pondría nada y la prueba mediría los valores de siempre creyendo medir otros.
  */
-function umbralesCon(cambios: { aviso?: number; tope?: number; png?: number; filtros?: number }): string {
+function umbralesCon(cambios: { github?: number; tope?: number; png?: number; filtros?: number }): string {
   const lineas: [RegExp, string | undefined][] = [
     [
-      /^export const AVISO_DE_PESO_DE_DIST = .*;$/mu,
-      cambios.aviso === undefined ? undefined : `export const AVISO_DE_PESO_DE_DIST = ${cambios.aviso};`,
+      /^export const TECHO_DE_PESO_DE_GITHUB_PAGES = .*;$/mu,
+      cambios.github === undefined ? undefined : `export const TECHO_DE_PESO_DE_GITHUB_PAGES = ${cambios.github};`,
     ],
     [
-      /^export const TOPE_DE_PESO_DE_DIST = .*;$/mu,
-      cambios.tope === undefined ? undefined : `export const TOPE_DE_PESO_DE_DIST = ${cambios.tope};`,
+      /^export const TOPE_DE_FICHEROS_DE_DIST = .*;$/mu,
+      cambios.tope === undefined ? undefined : `export const TOPE_DE_FICHEROS_DE_DIST = ${cambios.tope};`,
     ],
     [
       /^export const TOPE_DE_PNG_DE_DIST: number \| undefined = .*;$/mu,
@@ -173,7 +172,7 @@ describe('Historia 24.2 — el peso de dist/, construido', () => {
       conNpmRunBuild: true,
       jornada: '2026-10-24',
       entorno: SIN_ACTIONS,
-      ficheros: { 'src/lib/umbrales.ts': umbralesCon({ aviso: 1, tope: 2 }) },
+      ficheros: { 'src/lib/umbrales.ts': umbralesCon({ tope: 2 }) },
     });
     aLimpiar.push(resultado.proyecto);
     proyecto = resultado.proyecto;
@@ -183,16 +182,13 @@ describe('Historia 24.2 — el peso de dist/, construido', () => {
     huellaAntes = await huellaDe(dist);
   }, 300_000);
 
-  it('npm run build sobre el tope sale con error, nombrando el peso, el tope y la constante', () => {
+  it('npm run build sobre el tope sale con error, nombrando los ficheros, el tope y la constante', () => {
     expect(construccion.codigo, construccion.salida).not.toBe(0);
     // Lo que se juzga es lo desplegado sin los cinco que rotan, medido aquí por su cuenta.
-    let juzgado = 0;
-    for (const [ruta, huella] of huellaAntes) {
-      if (!FICHEROS_QUE_ROTAN_CON_LA_JORNADA.includes(ruta)) juzgado += Number(huella.split(':')[0]);
-    }
-    expect(construccion.salida).toContain(`dist/ pesa ${milesEnEspañol(juzgado)} bytes`);
-    expect(construccion.salida).toContain('pasa el tope de 2 bytes');
-    expect(construccion.salida).toContain('TOPE_DE_PESO_DE_DIST en src/lib/umbrales.ts');
+    const juzgados = [...huellaAntes.keys()].filter((ruta) => !FICHEROS_QUE_ROTAN_CON_LA_JORNADA.includes(ruta));
+    expect(construccion.salida).toContain(
+      `dist/ trae ${milesEnEspañol(juzgados.length)} ficheros y pasa el tope de 2: TOPE_DE_FICHEROS_DE_DIST en src/lib/umbrales.ts`,
+    );
   });
 
   it('el paso corre tras Pagefind, y cuenta pagefind/ en los ficheros de dist/', () => {
@@ -237,31 +233,27 @@ describe('Historia 24.2 — el peso de dist/, construido', () => {
   });
 
   it('solo el paso, con el tope rebajado: sale con 1 y sin traza', async () => {
-    await conUmbrales(proyecto, { aviso: 1, tope: 2 });
+    await conUmbrales(proyecto, { tope: 2 });
     const salida = await correrElPaso(paso, proyecto);
     expect(salida.codigo, salida.stderr).toBe(1);
-    expect(salida.stderr).toMatch(/^dist\/ pesa /mu);
-    expect(salida.stderr).toContain('TOPE_DE_PESO_DE_DIST');
+    expect(salida.stderr).toMatch(/^dist\/ trae /mu);
+    expect(salida.stderr).toContain('TOPE_DE_FICHEROS_DE_DIST');
     expect(salida.stderr).not.toMatch(/^\s+at /mu);
     expect(salida.stdout).toContain('Peso de dist/:');
   });
 
-  it('aviso bajo y tope alto: sale con 0 y avisa por stderr', async () => {
-    await conUmbrales(proyecto, { aviso: 1 });
+  it('por encima de lo que admite GitHub Pages: sale con 0 y avisa por stderr', async () => {
+    await conUmbrales(proyecto, { github: 1 });
     const salida = await correrElPaso(paso, proyecto);
     expect(salida.codigo, salida.stderr).toBe(0);
     expect(salida.stderr).toMatch(/^Aviso de peso: /mu);
-    expect(salida.stderr).toContain('AVISO_DE_PESO_DE_DIST');
-    // Con el tope que tiene, en bytes, y quién decide: lo que el criterio pide del aviso.
-    expect(salida.stderr).toContain(`del tope de ${milesEnEspañol(TOPE_DE_PESO_DE_DIST)} bytes`);
-    expect(salida.stderr).toContain('TOPE_DE_PESO_DE_DIST');
-    expect(salida.stderr).toContain('no decide nada');
-    expect(salida.stderr).toContain('lo decide Héctor');
+    expect(salida.stderr).toContain('TECHO_DE_PESO_DE_GITHUB_PAGES');
+    expect(salida.stderr).toContain('No detiene la construcción');
     expect(salida.stdout).not.toContain('Aviso');
   });
 
   it('en GitHub Actions el aviso sale anotado con ::warning:: y no rompe', async () => {
-    await conUmbrales(proyecto, { aviso: 1 });
+    await conUmbrales(proyecto, { github: 1 });
     const salida = await correrElPaso(paso, proyecto, EN_ACTIONS);
     expect(salida.codigo, salida.stderr).toBe(0);
     expect(salida.stderr).toMatch(/^::warning::Aviso de peso: /mu);
@@ -269,10 +261,10 @@ describe('Historia 24.2 — el peso de dist/, construido', () => {
   });
 
   it('en GitHub Actions el tope sale anotado con ::error:: y sale con 1', async () => {
-    await conUmbrales(proyecto, { aviso: 1, tope: 2 });
+    await conUmbrales(proyecto, { tope: 2 });
     const salida = await correrElPaso(paso, proyecto, EN_ACTIONS);
     expect(salida.codigo, salida.stderr).toBe(1);
-    expect(salida.stderr).toMatch(/^::error::dist\/ pesa /mu);
+    expect(salida.stderr).toMatch(/^::error::dist\/ trae /mu);
     expect(salida.stdout).not.toMatch(/^::/mu);
   });
 
@@ -317,7 +309,7 @@ describe('Historia 24.2 — el peso de dist/, construido', () => {
 
   it('el paso no altera dist/: mismos ficheros, tamaños y contenido antes y después', async () => {
     // Con los dos desenlaces: el que avisa y el que se detiene sobre el tope.
-    for (const cambios of [{ aviso: 1 }, { aviso: 1, tope: 2 }]) {
+    for (const cambios of [{ github: 1 }, { tope: 2 }]) {
       const antes = await huellaDe(dist);
       await conUmbrales(proyecto, cambios);
       await correrElPaso(paso, proyecto);
@@ -464,24 +456,18 @@ describe('Historia 26.12 — dos jornadas, la misma medida', () => {
   }
 
   /**
-   * El veredicto del paso, sin las cifras: el código de salida, la clase que dice la línea de lo
-   * juzgado (por debajo del aviso, en el aviso o sobre el tope) y si avisó o se detuvo por stderr.
-   * Las cifras pueden variar los pocos bytes de recomprimir el índice; el veredicto, no.
+   * El veredicto del paso, sin las cifras: el código de salida, si la línea de lo juzgado dice que
+   * cabe en GitHub Pages y si avisó o se detuvo por stderr. Las cifras pueden variar los pocos
+   * bytes de recomprimir el índice; el veredicto, no.
    */
   function veredicto({ codigo, salida }: Construida): string {
     const linea = salida.match(/^Juzgado sin lo que rota: .*$/mu)?.[0];
     expect(linea, salida).toBeDefined();
-    const clase = /hasta el aviso\.$/u.test(linea!)
-      ? 'por debajo del aviso'
-      : /hasta el tope\.$/u.test(linea!)
-        ? 'aviso'
-        : /pasa del tope en .*\.$/u.test(linea!)
-          ? 'sobre el tope'
-          : undefined;
-    expect(clase, linea).toBeDefined();
-    const aviso = /^(?:::warning::)?Aviso de peso: /mu.test(salida);
-    const tope = /^(?:::error::)?dist\/ pesa .* pasa el tope /mu.test(salida);
-    return `código ${codigo}; ${clase}; ${aviso ? 'con' : 'sin'} aviso; ${tope ? 'con' : 'sin'} tope`;
+    const cabe = linea!.match(/; ((?:no )?cabe en GitHub Pages)/u)?.[1];
+    expect(cabe, linea).toBeDefined();
+    const aviso = /^(?:::warning::)?Aviso de (?:peso|ficheros): /mu.test(salida);
+    const tope = /^(?:::error::)?dist\/ trae .* pasa el tope /mu.test(salida);
+    return `código ${codigo}; ${cabe}; ${aviso ? 'con' : 'sin'} aviso; ${tope ? 'con' : 'sin'} tope`;
   }
 
   it('las dos construyen, y la Cita del Día cambia de verdad', () => {
@@ -516,7 +502,7 @@ describe('Historia 26.12 — dos jornadas, la misma medida', () => {
 
   it('el veredicto del paso es el mismo en las dos jornadas', () => {
     const [una, otra] = lasDos();
-    expect(veredicto(una)).toBe('código 0; por debajo del aviso; sin aviso; sin tope');
+    expect(veredicto(una)).toBe('código 0; cabe en GitHub Pages; sin aviso; sin tope');
     expect(veredicto(otra)).toBe(veredicto(una));
   });
 

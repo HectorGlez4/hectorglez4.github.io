@@ -9,7 +9,7 @@
 # de despliegue.
 #
 # El sitio en vivo lo sirve Cloudflare desde el 2026-12-28 (`desplegar-cloudflare`). GitHub Pages
-# (`desplegar`) recibe el mismo artefacto y es la vuelta atrás: DESPLIEGUE.md §8.
+# (`desplegar`) recibe el mismo artefacto mientras quepa, y es la vuelta atrás: DESPLIEGUE.md §8.
 
 name: Publicar
 
@@ -48,6 +48,8 @@ jobs:
   construir:
     name: Construir y validar el corpus
     runs-on: ubuntu-latest
+    outputs:
+      cabe-en-github-pages: ${{ steps.github-pages.outputs.cabe }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -143,8 +145,20 @@ jobs:
         with:
           path: dist
 
+      # Lo que admite GitHub Pages: `TECHO_DE_PESO_DE_GITHUB_PAGES` de `src/lib/umbrales.ts`.
+      # `npm run build` ya avisa al pasarlo; aquí solo se decide si se despliega también allí.
+      - name: Comprobar si cabe en GitHub Pages
+        id: github-pages
+        run: |
+          bytes=$(find dist -type f -printf '%s\n' | awk '{ s += $1 } END { printf "%.0f", s }')
+          if [ "$bytes" -le 1000000000 ]; then cabe=si; else cabe=no; fi
+          echo "cabe=$cabe" >> "$GITHUB_OUTPUT"
+          echo "dist/ pesa $bytes bytes; cabe en GitHub Pages: $cabe"
+
+  # La vuelta atrás. Se salta cuando el sitio ya no cabe, y Cloudflare no depende de él.
   desplegar:
-    name: Desplegar
+    name: Desplegar en GitHub Pages
+    if: needs.construir.outputs.cabe-en-github-pages == 'si'
     needs: construir
     runs-on: ubuntu-latest
     environment:
@@ -187,7 +201,7 @@ jobs:
 
   # El aviso a los buscadores por IndexNow — Bing, Yandex, Naver y Seznam.
   #
-  # Va en un trabajo aparte y espera a los dos despliegues por una razón que no es de orden sino
+  # Va en un trabajo aparte y espera a los despliegues por una razón que no es de orden sino
   # de verdad: IndexNow acude a la URL avisada casi al momento, y avisar antes de que el
   # despliegue termine la manda a la versión anterior. Sería peor que no avisar.
   #
@@ -201,8 +215,9 @@ jobs:
   avisar:
     name: Avisar a los buscadores
     needs: [desplegar, desplegar-cloudflare]
-    # Con Cloudflare apagado su trabajo se salta, y el aviso sale igual: sirve GitHub Pages.
-    if: ${{ !cancelled() && needs.desplegar.result == 'success' && needs.desplegar-cloudflare.result != 'failure' }}
+    # Manda el despliegue que sirve el dominio: Cloudflare, o GitHub Pages si Cloudflare está
+    # apagado. Que la vuelta atrás falle o se salte no calla el aviso.
+    if: ${{ !cancelled() && (needs.desplegar-cloudflare.result == 'success' || (needs.desplegar-cloudflare.result == 'skipped' && needs.desplegar.result == 'success')) }}
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:

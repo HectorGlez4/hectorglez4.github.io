@@ -44,7 +44,7 @@ import { MIN_CITAS_POR_PERSONAJE } from '../../src/lib/umbrales.ts';
  * conviene saber quién lo sostiene: que la clave se sirva en la raíz lo sostiene
  * `src/pages/[clave].txt.ts`, que deriva su nombre de la constante y por eso no puede
  * quedarse desincronizada; y que el aviso salga **después** de desplegar lo sostiene el
- * `needs: desplegar` del flujo de trabajo, no una prueba.
+ * `needs` de `avisar` en el flujo de trabajo, no una prueba.
  */
 
 const SITIO = 'https://sabiduriadebolsillo.net';

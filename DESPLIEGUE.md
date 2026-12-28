@@ -152,16 +152,18 @@ Mientras tanto, lo que sí está bajo control del repositorio es **cuánto** hay
 recachear cada diez minutos, y eso se redujo de 460 KiB a ~99 KiB recortando `subsets` y
 `styles` en `astro.config.mjs`. La puerta que lo mantiene es `integraciones/cobertura.ts`.
 
-### El techo de peso del hospedaje
+### Los límites del alojamiento
 
-GitHub Pages admite **1 GB por sitio publicado**, y `dist/` crece unos 58 KB por Cita nueva
-—29 KB de su página, 28 KB de su Tarjeta Social y uno de Pagefind y listados— cuando su Autor
-y su Obra ya tienen página; un Autor o una Obra nuevos añaden además la suya y su Tarjeta (unos
-16 KB la de listado). La Tarjeta pesaba 64 KB hasta el 2026-11-19, cuando pasó a codificarse con
-paleta de 256 colores (`src/lib/rasterizado.ts`, decisión de Héctor): con 6.899 Tarjetas de Cita,
-`dist/` bajó de 917,6 MiB juzgados —por encima del tope— a 622,9 MiB, y `tarjeta/` de 514 MiB a
-219,8 MiB, el 35,3 % de lo juzgado. En una muestra de 203 tarjetas construidas ningún canal se movió más de 3/255. **El 2026-11-30 la paleta bajó a 16 colores** (`COLORES_DE_TARJETA`, decisión de Héctor): con 9.564 Citas, lo juzgado bajó de 892,7 MiB —a 7,3 MiB del tope— a 760,3 MiB, y `tarjeta/` de 320 MiB a 187,1 MiB; la Tarjeta de Cita pesa unos 15 KB. Solo se mueven los bordes del texto, ningún canal más de 16/255, y una prueba de `tests/unit/tarjeta.test.ts` lo vigila. Pasar el
-techo no se ve al construir, se ve al publicar, y sin decir cuánto sobra. Por eso
+El sitio lo sirve Cloudflare, que limita **100.000 ficheros por versión** y 25 MiB por fichero, y
+no limita el peso total ([límites](https://developers.cloudflare.com/workers/platform/limits/)).
+**El tope de 900 MiB que tenía `dist/` lo quitó Héctor el 2026-12-28**; lo imponía el 1 GB de
+GitHub Pages, que desde ese día es solo la vuelta atrás (§8).
+
+Las Tarjetas Sociales se codifican con una paleta de 16 colores desde el 2026-11-30
+(`COLORES_DE_TARJETA` en `src/lib/rasterizado.ts`, decisión de Héctor): la de Cita pesa unos 15 KB y
+una prueba de `tests/unit/tarjeta.test.ts` vigila que se vea igual.
+
+Pasar un límite no se ve al construir, se ve al publicar. Por eso
 `npm run build` termina con un paso que lo mide (Historia 24.2):
 
 ```
@@ -177,7 +179,7 @@ como Astro las escribe.
 
 **Qué mide.** La suma de los tamaños de fichero de `dist/` —bytes, no los bloques de `du`,
 que dependen del disco de quien construye— **después de Pagefind**, así que `dist/pagefind/`
-cuenta: es lo que sube el despliegue. El veredicto se calcula **sin** los cinco ficheros que
+cuenta: es lo que sube el despliegue. Y cuántos ficheros son: directorios no, como Cloudflare. El veredicto se calcula **sin** los cinco ficheros que
 rotan con la jornada —`index.html`, `404.html`, `kit/index.html`, `lote/index.html` y
 `rss.xml`—, que se miden y se informan aparte, para que dos construcciones del mismo commit
 en días distintos den el mismo veredicto. **Salvo unos bytes, hasta la 26.2**: la Cita del
@@ -188,7 +190,7 @@ distancia de un umbral.
 
 Cada construcción que llega a medir escribe por la salida normal **siete líneas de cifras**: la
 primera, el peso y el número de ficheros de todo `dist/`, y si trae `pagefind/`; después, lo
-que rota, lo juzgado con lo que queda hasta el umbral siguiente, la parte de las Tarjetas
+que rota, lo juzgado con lo que queda hasta el techo de GitHub Pages, la parte de las Tarjetas
 Sociales (`tarjeta/`), el número de PNG, el de ficheros y los filtros de `/buscar/`. Las cifras no son un aviso. Si falta alguno de los
 cinco que rotan, la segunda línea lo nombra: si su página cambió de ruta, el fichero nuevo se
 está juzgando con el resto (y la prueba construida que exige los cinco falla en `npm test`,
@@ -202,35 +204,22 @@ ni directorio hace fallar la lectura. Lo que el empaquetado excluye por nombre (
 
 | Constante | Valor | Al cruzarla |
 |---|---|---|
-| `TECHO_DE_PESO_DEL_ALOJAMIENTO` | 1.000.000.000 bytes (1 GB decimal, la lectura estricta) | Lo pone GitHub Pages; solo fija que aviso y tope quedan por debajo |
-| `AVISO_DE_PESO_DE_DIST` | 786.432.000 bytes (750 MiB) | Avisa por la salida de error —en Actions, con `::warning::`— y la construcción sigue; en el flujo de publicación, despliega. No decide nada |
-| `TOPE_DE_PESO_DE_DIST` | 943.718.400 bytes (900 MiB) | `npm run build` sale con 1 nombrando el peso, el tope, cuánto lo pasa y la constante —en Actions, con `::error::`—; `upload-pages-artifact` no llega y **sigue servido el sitio anterior** |
+| `TECHO_DE_FICHEROS_DEL_ALOJAMIENTO` | 100.000 | Lo pone Cloudflare; solo fija que aviso y tope quedan por debajo |
+| `AVISO_DE_FICHEROS_DE_DIST` | 80.000 | Avisa por la salida de error —en Actions, con `::warning::`— y la construcción sigue |
+| `TOPE_DE_FICHEROS_DE_DIST` | 95.000 | `npm run build` sale con 1 —en Actions, con `::error::`—, el artefacto no se sube y **sigue servido el sitio anterior** |
+| `TECHO_DE_PESO_DE_GITHUB_PAGES` | 1.000.000.000 bytes (1 GB decimal) | Avisa y nunca rompe. El flujo deja de desplegar en GitHub Pages, y con eso se acaba la vuelta atrás |
 | `TOPE_DE_PNG_DE_DIST` | sin valor | Sin valor solo informa del número. Con valor, pasarlo avisa y no rompe: es el disparador de la caché de PNG que AD-16 declara como deuda |
 
 Los bordes son estrictos: igualar el aviso no avisa, igualar el tope avisa y no rompe,
-pasarlo rompe. Aviso y tope los fijó Héctor el 2026-10-24; el del PNG lo fija él cuando
-quiera, en un diff de una línea.
+pasarlo rompe. Los valores del aviso y del tope de ficheros son una propuesta: los confirma Héctor.
 
-**La cifra de base**, el 2026-10-24 con 4.420 Citas: `dist/` pesa 466.937.424 bytes
-(445,3 MiB; `du` dice 485 MiB) en 15.339 ficheros; lo juzgado, 466.839.655 bytes (445,2 MiB);
-las Tarjetas Sociales, 298 MiB —el 66,9 % de lo juzgado— en 5.113 ficheros; 5.116 PNG. A
-95 KB por Cita, el aviso salta hacia las 7.800 Citas, el tope hacia las 9.400 y el techo
-hacia las 10.000. **Son cotas, no previsiones**: cuentan solo lo que añade una Cita, y cada
-Autor u Obra nuevos que traiga la siembra suma su página y su Tarjeta (otros 64 KB entonces), así que
-los umbrales pueden llegar con menos Citas, nunca con más. La Épica 24 engorda la Página de Cita: **tras la 24.6 se vuelve a medir y
-Héctor revisa los valores.**
+**La cifra de base**, el 2026-12-28 con 12.521 Citas, en el flujo de publicación: 52.289 ficheros y
+919.207.523 bytes (876,6 MiB). La siembra de diciembre sumó unos 4,4 ficheros por Cita contando sus
+Autores, Obras y Tarjetas, así que el aviso salta hacia las 18.700 Citas y el tope hacia las 22.100.
+El techo de GitHub Pages queda a 77 MiB: lo pasará una de las próximas tandas.
 
-**Desde el 2026-11-19**, con las Tarjetas codificadas con paleta y 6.898 Citas, lo juzgado pesa
-622,9 MiB. A 58 KB por Cita, quedan hacia 2.200 Citas hasta el aviso, 4.800 hasta el tope y
-5.800 hasta el techo, con la misma salvedad: cotas, no previsiones.
-
-**Desde el 2026-11-30**, con las Tarjetas en 16 colores y 9.564 Citas, lo juzgado pesa 760,3 MiB
-—por encima del aviso— y quedan 139,7 MiB hasta el tope. La siembra de Citas atribuidas medía
-unos 100 KB por Cita con la paleta de 256 colores; con unos 11 KB menos de Tarjeta, son del orden
-de 1.500 Citas hasta el tope, con la misma salvedad.
-
-Es una construcción local, sin `MEDICION_ENDPOINT` ni `SITE_URL`. La del flujo de publicación
-pesa algo más, pero desde la Historia 23.1 apenas: el emisor de la medición ya no va en línea
+Una construcción local, sin `MEDICION_ENDPOINT` ni `SITE_URL`, pesa algo menos que la del flujo de
+publicación, pero desde la Historia 23.1 apenas: el emisor de la medición ya no va en línea
 en cada página —eran unos 650 bytes por página, del orden de 3,5 MB con las 5.288 de
 entonces—, sino en un solo fichero, `/medicion/{versión}.js` (menos de 1 KB), y lo que va en
 línea es el arranque, 65 bytes que llevan también las construcciones sin punto final. Lo que
@@ -241,27 +230,13 @@ el sitio corra en su dominio: no se define (§1) y el origen sale del mismo `CNA
 Si se definiera para una previsualización, cada URL absoluta de cada página —canónica, Open
 Graph, JSON-LD— y del sitemap cambiaría de largo, y con ella la medida.
 
-**Lo que el paso no mide es el empaquetado.** `upload-pages-artifact` sube `dist/` en un tar,
-que añade una cabecera de 512 bytes por fichero y por directorio y rellena cada fichero hasta
-un múltiplo de 512: unos 15 MB hoy y unos 29 MB a la altura del tope, porque crece con el
-número de ficheros y no con su peso. Qué compara GitHub con su 1 GB —el sitio, el tar o el
-artefacto comprimido— no está comprobado; los 56 MB que separan el tope del techo cubren ese
-relleno aunque cuente el tar.
+Si salta el aviso de ficheros, hay margen, y **qué hacer lo decide Héctor**.
 
-**El número de ficheros también tiene umbral**, porque es el límite de Cloudflare Workers, el
-alojamiento al que se prepara la mudanza (§8): 100.000 por versión en el plan de pago y 20.000
-en el gratuito. El 2026-12-23, con 10.012 Citas, `dist/` traía 41.165, unos 4,1 por Cita contando
-sus Autores, Obras y Tarjetas. `AVISO_DE_FICHEROS_DE_DIST` (80.000) avisa hacia las 19.500 Citas
-y `TOPE_DE_FICHEROS_DE_DIST` (95.000) detiene la construcción hacia las 23.100. Los dos valores
-son una propuesta: los confirma Héctor.
-
-Si salta el aviso, hay margen, y **qué hacer lo decide Héctor**: adelgazar `dist/` o mudarse.
-
-Si salta el tope, **falla toda construcción**, no solo el despliegue: la diaria —la portada, el
+Si salta el tope de ficheros, **falla toda construcción**, no solo el despliegue: la diaria —la portada, el
 RSS y el Kit se quedan en el último día desplegado—, la de Playwright en local
 (`playwright.config.ts` corre `npm run build` antes de servir) y la de cualquier arreglo urgente, como
 retirar una Cita. No hay bandera que lo salte, a propósito: el sitio publicado no cambia hasta
-que `dist/` adelgace, se mude el alojamiento o Héctor mueva el tope. La caché de PNG de AD-16
+que `dist/` traiga menos ficheros o Héctor mueva el tope. La caché de PNG de AD-16
 no adelgaza nada: ahorra tiempo de construcción, y por eso su disparador es un recuento y no
 un peso.
 
@@ -1720,12 +1695,12 @@ cae en la descarga. Hasta entonces la 25.3 sigue en revisión y la 25.4 no empie
 
 ## 8. La mudanza a Cloudflare Workers
 
-GitHub Pages admite 1 GB por sitio y el tope de `dist/` son 900 MiB. Cloudflare Workers de pago
-no limita el peso total: limita a 100.000 ficheros por versión, unas 24.000 Citas. Servir
+GitHub Pages admite 1 GB por sitio. Cloudflare Workers de pago no limita el peso total: limita a
+100.000 ficheros por versión, unas 23.000 Citas. Servir
 ficheros estáticos no se cobra por petición; el plan cuesta un mínimo de 5 USD al mes.
 
-**El dominio lo sirve Cloudflare desde el 2026-12-28.** La fase 3 está sin hacer: el tope de
-`dist/` sigue en 900 MiB. La configuración vive en `alojamiento/`, aparte del receptor de
+**El dominio lo sirve Cloudflare desde el 2026-12-28.** El tope de peso
+de `dist/` se quitó ese mismo día (fase 3). La configuración vive en `alojamiento/`, aparte del receptor de
 `medicion/`, y no lleva código: solo ficheros.
 
 | Fichero | Qué hace |
@@ -1784,17 +1759,24 @@ curl -s -A 'Mozilla/5.0 Chrome/143.0.0.0' -H 'Accept: text/html' https://sabidur
 
 Tras tocar algo de esto, repetir las comprobaciones de «La barra final» (§1).
 
-**Volver atrás:** pasar los cuatro `A` y `www` a **«DNS only»**. Nada se borra y no hay corte:
-GitHub Pages sigue desplegándose en cada publicación y sirve el sitio al día. Con el dominio en
+**Volver atrás, mientras el sitio quepa en 1 GB (fase 3):** pasar los cuatro `A` y `www` a **«DNS only»**. Nada se borra y no hay corte:
+GitHub Pages sigue desplegándose en cada publicación mientras quepa y sirve el sitio al día. Con el dominio en
 Cloudflare, GitHub puede no renovar su certificado (vence el 2027-03-16): después de esa fecha, la
 vuelta puede tardar lo que GitHub tarde en emitir otro.
 
-### Fase 3 — levantar el tope de peso
+### Fase 3 — sin tope de peso (hecha el 2026-12-28)
 
-Solo cuando el dominio lleve unos días en Cloudflare, porque **a partir de aquí ya no hay vuelta
-a GitHub Pages** en cuanto `dist/` pase de 1 GB. En un mismo commit, con el visto bueno de Héctor:
+`npm run build` ya no se para por el peso; el único tope es el de ficheros (§1, «Los límites del
+alojamiento»). GitHub Pages sigue de vuelta atrás **mientras el sitio quepa en 1 GB**: el trabajo
+«Desplegar en GitHub Pages» se salta solo al pasarlo, sin frenar Cloudflare ni el aviso a los
+buscadores, y `npm run build` lo avisa. Desde entonces GitHub conserva una versión antigua y volver a
+él la serviría.
 
-- quitar `AVISO_DE_PESO_DE_DIST`, `TOPE_DE_PESO_DE_DIST` y su techo, y dejar el de ficheros;
-- quitar del flujo el trabajo `desplegar`, y que `avisar` dependa solo de `desplegar-cloudflare`;
-- dejar de subir el artefacto con `upload-pages-artifact`, que es de GitHub Pages;
-- poner al día la espina (AD-9) con `bmad-architecture`, nunca a mano.
+Cuando eso pase:
+
+- quitar del flujo el trabajo `desplegar` y el paso «Comprobar si cabe en GitHub Pages», y que
+  `avisar` dependa solo de `desplegar-cloudflare`;
+- dejar de subir el artefacto con `upload-pages-artifact`, que es de GitHub Pages.
+
+Pendiente: poner al día la espina (AD-9, Stack y Entorno operativo) con `bmad-architecture`, nunca a
+mano.

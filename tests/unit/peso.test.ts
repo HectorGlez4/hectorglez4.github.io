@@ -20,21 +20,19 @@ import { RUTA_DEL_MAPA_DE_OBRAS } from '../../src/lib/busqueda.ts';
 import {
   AVISO_DE_BYTES_DE_FILTROS_Y_MAPA,
   AVISO_DE_FICHEROS_DE_DIST,
-  AVISO_DE_PESO_DE_DIST,
   MAX_BYTES_DEL_DIRECTORIO_DE_OBRAS,
   TECHO_DE_FICHEROS_DEL_ALOJAMIENTO,
-  TECHO_DE_PESO_DEL_ALOJAMIENTO,
+  TECHO_DE_PESO_DE_GITHUB_PAGES,
   TOPE_DE_FICHEROS_DE_DIST,
-  TOPE_DE_PESO_DE_DIST,
   TOPE_DE_PNG_DE_DIST,
 } from '../../src/lib/umbrales.ts';
 
 /**
- * Historia 24.2 — el build avisa antes de que `dist/` llegue al techo del alojamiento.
+ * Historia 24.2 — el build mide `dist/` frente a los límites del alojamiento.
  *
  * Las decisiones son puras (AD-5) y se prueban aquí sin disco ni construcción: el reparto de
  * `medirDist`, los dos veredictos con sus bordes y el parte. Que el paso de verdad las aplique
- * al `dist/` de una construcción, y que `npm run build` se detenga sobre el tope, lo mide
+ * al `dist/` de una construcción, y que `npm run build` se detenga sobre el tope de ficheros, lo mide
  * `tests/unit/peso-construido.test.ts` en una copia.
  */
 
@@ -78,10 +76,10 @@ function resolverRelativo(desde: string, especificador: string, existe: (ruta: s
 const esFichero = (ruta: string): boolean => existsSync(ruta) && statSync(ruta).isFile();
 
 /**
- * Umbrales pequeños y legibles para los casos: aviso en 1.000 bytes, tope en 2.000; y el de los
+ * Umbrales pequeños y legibles para los casos: GitHub Pages en 2.000 bytes; y el de los
  * filtros con el mapa (27.3), en 100.
  */
-const UMBRALES: UmbralesDePeso = { aviso: 1_000, tope: 2_000, avisoDeFicheros: 10, topeDeFicheros: 20, topeDePng: undefined, avisoDeFiltrosYMapa: 100 };
+const UMBRALES: UmbralesDePeso = { techoDeGithubPages: 2_000, avisoDeFicheros: 10, topeDeFicheros: 20, topeDePng: undefined, avisoDeFiltrosYMapa: 100 };
 
 /** Un `dist/` cuyo único fichero juzgado pesa `bytes`, con lo que rota al lado. */
 function distQueJuzga(bytes: number, rota = 10): FicheroDeDist[] {
@@ -94,17 +92,8 @@ function distQueJuzga(bytes: number, rota = 10): FicheroDeDist[] {
 const juzgadoDe = (bytes: number, rota?: number) => medirDist(distQueJuzga(bytes, rota)).juzgado;
 
 describe('Historia 24.2 — los umbrales del peso tienen nombre y se sostienen entre sí', () => {
-  it('0 < aviso < tope < techo del alojamiento, en bytes enteros', () => {
-    for (const valor of [AVISO_DE_PESO_DE_DIST, TOPE_DE_PESO_DE_DIST, TECHO_DE_PESO_DEL_ALOJAMIENTO]) {
-      expect(Number.isInteger(valor), String(valor)).toBe(true);
-    }
-    expect(AVISO_DE_PESO_DE_DIST).toBeGreaterThan(0);
-    expect(TOPE_DE_PESO_DE_DIST).toBeGreaterThan(AVISO_DE_PESO_DE_DIST);
-    expect(TECHO_DE_PESO_DEL_ALOJAMIENTO).toBeGreaterThan(TOPE_DE_PESO_DE_DIST);
-  });
-
-  it('el techo es el 1 GB de GitHub Pages leído en decimal: no se sube para hacer sitio al tope', () => {
-    expect(TECHO_DE_PESO_DEL_ALOJAMIENTO).toBe(1_000_000_000);
+  it('el techo de GitHub Pages es su 1 GB leído en decimal', () => {
+    expect(TECHO_DE_PESO_DE_GITHUB_PAGES).toBe(1_000_000_000);
   });
 
   it('el tope de PNG está sin valor o es un entero positivo', () => {
@@ -112,12 +101,6 @@ describe('Historia 24.2 — los umbrales del peso tienen nombre y se sostienen e
       expect(Number.isInteger(TOPE_DE_PNG_DE_DIST)).toBe(true);
       expect(TOPE_DE_PNG_DE_DIST).toBeGreaterThan(0);
     }
-  });
-
-  it('aviso y tope son números siempre, sin `undefined` ni valor por omisión', () => {
-    const umbrales = readFileSync(resolve(RAIZ, 'src/lib/umbrales.ts'), 'utf8');
-    expect(umbrales).toMatch(/^export const AVISO_DE_PESO_DE_DIST = [\d_* ]+;$/mu);
-    expect(umbrales).toMatch(/^export const TOPE_DE_PESO_DE_DIST = [\d_* ]+;$/mu);
   });
 });
 
@@ -198,27 +181,25 @@ describe('Historia 24.2 — medirDist reparte lo desplegado', () => {
     veredictoDePeso(medida.desplegado, UMBRALES);
     // @ts-expect-error — tampoco un número suelto.
     veredictoDePng(5, 1);
-    expect(veredictoDePeso(medida.juzgado, { aviso: 10_000, tope: 20_000 })).toBe('por-debajo');
+    expect(veredictoDePeso(medida.juzgado, { techoDeGithubPages: 20_000 })).toBe('cabe-en-github-pages');
   });
 });
 
 describe('Historia 24.2 — el veredicto del peso, con sus bordes', () => {
   it.each([
-    ['por debajo del aviso', 999, 'por-debajo'],
-    ['igual al aviso: no avisa', 1_000, 'por-debajo'],
-    ['un byte sobre el aviso: avisa', 1_001, 'aviso'],
-    ['igual al tope: avisa y no rompe', 2_000, 'aviso'],
-    ['un byte sobre el tope: rompe', 2_001, 'sobre-el-tope'],
+    ['por debajo del techo', 1_999, 'cabe-en-github-pages'],
+    ['igual al techo: cabe', 2_000, 'cabe-en-github-pages'],
+    ['un byte sobre el techo: no cabe', 2_001, 'no-cabe-en-github-pages'],
   ] as const)('%s', (_caso, bytes, esperado) => {
     expect(veredictoDePeso(juzgadoDe(bytes), UMBRALES)).toBe(esperado);
   });
 
   it('dos jornadas que solo difieren en lo que rota dan la misma medida y el mismo veredicto', () => {
-    // La otra jornada trae una portada que por sí sola pasa el tope: no cuenta.
+    // La otra jornada trae una portada que por sí sola pasa el techo: no cuenta.
     const hoy = medirDist(distQueJuzga(1_500, 10));
-    const mañana = medirDist(distQueJuzga(1_500, UMBRALES.tope * 3));
+    const mañana = medirDist(distQueJuzga(1_500, UMBRALES.techoDeGithubPages * 3));
     expect(mañana.juzgado).toEqual(hoy.juzgado);
-    expect(mañana.desplegado.bytes).toBeGreaterThan(UMBRALES.tope);
+    expect(mañana.desplegado.bytes).toBeGreaterThan(UMBRALES.techoDeGithubPages);
     expect(veredictoDePeso(mañana.juzgado, UMBRALES)).toBe(veredictoDePeso(hoy.juzgado, UMBRALES));
     expect(parteDePeso(mañana, UMBRALES).avisos).toEqual(parteDePeso(hoy, UMBRALES).avisos);
     expect(parteDePeso(mañana, UMBRALES).error).toBeUndefined();
@@ -255,23 +236,21 @@ describe('Historia 24.2 — el parte', () => {
     const parte = parteDePeso(medirDist(distQueJuzga(500)), UMBRALES);
     expect(parte.avisos).toEqual([]);
     expect(parte.error).toBeUndefined();
-    expect(parte.veredictos).toEqual({ peso: 'por-debajo', numeroDeFicheros: 'por-debajo', png: 'sin-tope', filtrosYMapa: 'sin-medir' });
+    expect(parte.veredictos).toEqual({ peso: 'cabe-en-github-pages', numeroDeFicheros: 'por-debajo', png: 'sin-tope', filtrosYMapa: 'sin-medir' });
   });
 
-  it('las cifras dicen cuánto queda hasta el umbral siguiente, o cuánto se pasa del tope', () => {
+  it('las cifras dicen si cabe en GitHub Pages, y cuánto queda o cuánto se pasa', () => {
     const juzgado = (bytes: number) => parteDePeso(medirDist(distQueJuzga(bytes)), UMBRALES).cifras[2];
-    expect(juzgado(400)).toContain('quedan 600 bytes (<0,1 MiB) hasta el aviso.');
-    expect(juzgado(1_000)).toContain('quedan 0 bytes (0 MiB) hasta el aviso.');
-    expect(juzgado(1_500)).toContain('quedan 500 bytes (<0,1 MiB) hasta el tope.');
-    expect(juzgado(2_000)).toContain('quedan 0 bytes (0 MiB) hasta el tope.');
-    expect(juzgado(2_001)).toContain('pasa del tope en 1 byte (<0,1 MiB).');
+    expect(juzgado(1_500)).toContain('cabe en GitHub Pages, que admite 2.000 bytes (<0,1 MiB): quedan 500 bytes (<0,1 MiB).');
+    expect(juzgado(2_000)).toContain('quedan 0 bytes (0 MiB).');
+    expect(juzgado(2_001)).toContain('no cabe en GitHub Pages, que admite 2.000 bytes (<0,1 MiB): lo pasa en 1 byte (<0,1 MiB).');
   });
 
   it('un dist/ sin ningún fichero no pesa cero: no hay nada que medir, es un error y no da cifras', () => {
     const parte = parteDePeso(medirDist([]), UMBRALES);
     expect(parte.error).toContain('dist/ no trae ningún fichero');
     expect(parteDePeso(medirDist([]), UMBRALES, { anotar: true }).error).toMatch(/^::error::dist\/ no trae /u);
-    // Ausencia antes que cero: ni «0 bytes» ni «quedan 1.000 bytes hasta el aviso», ni un
+    // Ausencia antes que cero: ni «0 bytes» ni «quedan 2.000 bytes», ni un
     // «por debajo» sobre nada.
     expect(parte.cifras).toEqual([]);
     expect(parte.avisos).toEqual([]);
@@ -294,7 +273,7 @@ describe('Historia 24.2 — el parte', () => {
     expect(conUno.error).toBeUndefined();
     // Historia 27.3 — la sexta, la de los filtros con el mapa.
     expect(conUno.cifras).toHaveLength(7);
-    expect(conUno.veredictos).toEqual({ peso: 'por-debajo', numeroDeFicheros: 'por-debajo', png: 'sin-tope', filtrosYMapa: 'sin-medir' });
+    expect(conUno.veredictos).toEqual({ peso: 'cabe-en-github-pages', numeroDeFicheros: 'por-debajo', png: 'sin-tope', filtrosYMapa: 'sin-medir' });
   });
 
   it('la primera línea dice si pagefind/ está, y no lo da por incluido cuando falta', () => {
@@ -338,53 +317,18 @@ describe('Historia 24.2 — el parte', () => {
     }
   });
 
-  it('entre aviso y tope: avisa con peso, aviso y tope en bytes y MiB, y que no decide nada', () => {
-    const parte = parteDePeso(medirDist(distQueJuzga(1_500)), UMBRALES);
-    expect(parte.error).toBeUndefined();
-    expect(parte.avisos).toHaveLength(1);
-    const [aviso] = parte.avisos;
-    expect(aviso).toContain('1.500 bytes (<0,1 MiB)');
-    expect(aviso).toContain('1.000 bytes');
-    expect(aviso).toContain('2.000 bytes');
-    expect(aviso).toContain('AVISO_DE_PESO_DE_DIST');
-    expect(aviso).toContain('TOPE_DE_PESO_DE_DIST');
-    expect(aviso).toContain('src/lib/umbrales.ts');
-    expect(aviso).toContain('no decide nada');
-    expect(aviso).toContain('quedan 500 bytes (<0,1 MiB) hasta el tope');
-    expect(aviso).toContain('lo decide Héctor');
-    // La misma orden corre en local y en Playwright, donde no se despliega nada.
-    expect(aviso).toContain('la construcción sigue y, en el flujo de publicación, se despliega');
-  });
-
-  it('sobre el tope: el error nombra el peso, el tope, la constante y el fichero', () => {
-    const parte = parteDePeso(medirDist(distQueJuzga(2_001)), UMBRALES);
-    expect(parte.avisos).toEqual([]);
-    expect(parte.error).toContain('2.001 bytes');
-    expect(parte.error).toContain('pasa el tope de 2.000 bytes (<0,1 MiB) en 1 byte (<0,1 MiB)');
-    expect(parte.error).toContain('TOPE_DE_PESO_DE_DIST');
-    expect(parte.error).toContain('src/lib/umbrales.ts');
-    expect(parte.error).toContain('en el flujo de publicación el artefacto no se sube y sigue servido');
-    // Como el aviso: dice qué hay sobre la mesa y quién decide, sin prescribir el remedio.
-    expect(parte.error).toContain('lo decide Héctor');
-    expect(parte.error).not.toMatch(/Se adelgaza|se cambia de alojamiento/u);
-    expect(parte.veredictos?.peso).toBe('sobre-el-tope');
-  });
-
-  it('con los valores de Héctor, el error los escribe en MiB', () => {
-    const umbrales = {
-      aviso: AVISO_DE_PESO_DE_DIST,
-      tope: TOPE_DE_PESO_DE_DIST,
-      avisoDeFicheros: AVISO_DE_FICHEROS_DE_DIST,
-      topeDeFicheros: TOPE_DE_FICHEROS_DE_DIST,
-      topeDePng: undefined,
-      avisoDeFiltrosYMapa: AVISO_DE_BYTES_DE_FILTROS_Y_MAPA,
-    };
-    const parte = parteDePeso(medirDist(distQueJuzga(TOPE_DE_PESO_DE_DIST + 1)), umbrales);
-    // A esta distancia el redondeo a MiB iguala las dos cifras: el exceso lo dice en bytes.
-    expect(parte.error).toContain('943.718.401 bytes (900 MiB)');
-    expect(parte.error).toContain('pasa el tope de 943.718.400 bytes (900 MiB) en 1 byte (<0,1 MiB)');
-    const aviso = parteDePeso(medirDist(distQueJuzga(AVISO_DE_PESO_DE_DIST + 1)), umbrales).avisos[0];
-    expect(aviso).toContain('786.432.000 bytes (750 MiB)');
+  it('por encima de lo que admite GitHub Pages: avisa y nunca rompe, por mucho que pese', () => {
+    for (const bytes of [2_001, 50_000_000_000]) {
+      const parte = parteDePeso(medirDist(distQueJuzga(bytes)), UMBRALES);
+      expect(parte.error).toBeUndefined();
+      expect(parte.avisos).toHaveLength(1);
+      expect(parte.veredictos?.peso).toBe('no-cabe-en-github-pages');
+    }
+    const [aviso] = parteDePeso(medirDist(distQueJuzga(2_001)), UMBRALES).avisos;
+    expect(aviso).toContain('dist/ pesa 2.001 bytes (<0,1 MiB)');
+    expect(aviso).toContain('lo pasa en 1 byte (<0,1 MiB)');
+    expect(aviso).toContain('TECHO_DE_PESO_DE_GITHUB_PAGES en src/lib/umbrales.ts');
+    expect(aviso).toContain('No detiene la construcción');
   });
 
   it('el PNG sobre su tope avisa nombrando la constante, y no rompe', () => {
@@ -402,16 +346,16 @@ describe('Historia 24.2 — el parte', () => {
   });
 
   it('en GitHub Actions el aviso y el error llevan su anotación delante', () => {
-    const aviso = parteDePeso(medirDist(distQueJuzga(1_500)), UMBRALES, { anotar: true });
+    const aviso = parteDePeso(medirDist(distQueJuzga(2_001)), UMBRALES, { anotar: true });
     expect(aviso.avisos[0]).toMatch(/^::warning::Aviso de peso: /u);
-    const error = parteDePeso(medirDist(distQueJuzga(2_001)), UMBRALES, { anotar: true });
-    expect(error.error).toMatch(/^::error::dist\/ pesa /u);
+    const error = parteDePeso(medirDist(distQueJuzga(1)), { ...UMBRALES, avisoDeFicheros: -1, topeDeFicheros: 0 }, { anotar: true });
+    expect(error.error).toMatch(/^::error::dist\/ trae /u);
     // Una anotación es una línea: nada de saltos dentro.
     expect(`${aviso.avisos[0]}${error.error}`).not.toMatch(/[\r\n]/u);
   });
 
   it('fuera de GitHub Actions, sin anotación', () => {
-    const parte = parteDePeso(medirDist(distQueJuzga(1_500)), UMBRALES, { anotar: false });
+    const parte = parteDePeso(medirDist(distQueJuzga(2_001)), UMBRALES, { anotar: false });
     expect(parte.avisos[0]).toMatch(/^Aviso de peso: /u);
   });
 
@@ -468,7 +412,7 @@ describe('Historia 27.3 — los filtros de Pagefind con el mapa de rótulos, en 
     for (const anotar of [false, true]) {
       const parte = parteDePeso(medirDist(conFiltrosYMapa(60, 41)), UMBRALES, { anotar });
       expect(parte.error).toBeUndefined();
-      expect(parte.veredictos).toEqual({ peso: 'por-debajo', numeroDeFicheros: 'por-debajo', png: 'sin-tope', filtrosYMapa: 'aviso' });
+      expect(parte.veredictos).toEqual({ peso: 'cabe-en-github-pages', numeroDeFicheros: 'por-debajo', png: 'sin-tope', filtrosYMapa: 'aviso' });
       expect(parte.avisos).toHaveLength(1);
       const [aviso] = parte.avisos;
       expect(aviso).toMatch(anotar ? /^::warning::Aviso de filtros y mapa: /u : /^Aviso de filtros y mapa: /u);
@@ -486,7 +430,11 @@ describe('Historia 27.3 — los filtros de Pagefind con el mapa de rótulos, en 
 
   it('con los valores medidos del 2026-10-29 no avisa, y con un aviso por debajo de lo medido, sí', () => {
     const medido = medirDist(conFiltrosYMapa(52_625, 44_393));
-    const umbrales = { ...UMBRALES, avisoDeFiltrosYMapa: AVISO_DE_BYTES_DE_FILTROS_Y_MAPA };
+    const umbrales = {
+      ...UMBRALES,
+      techoDeGithubPages: TECHO_DE_PESO_DE_GITHUB_PAGES,
+      avisoDeFiltrosYMapa: AVISO_DE_BYTES_DE_FILTROS_Y_MAPA,
+    };
     expect(parteDePeso(medido, umbrales).avisos).toEqual([]);
     expect(parteDePeso(medido, { ...umbrales, avisoDeFiltrosYMapa: 97_017 }).avisos).toHaveLength(1);
     expect(veredictoDeFiltrosYMapa(medido, 97_018)).toBe('por-debajo');
@@ -506,14 +454,14 @@ describe('Historia 27.3 — los filtros de Pagefind con el mapa de rótulos, en 
     expect(sinFiltros.avisos).toEqual([]);
   });
 
-  it('el aviso de los filtros no toca el veredicto del peso: sobre el tope sigue siendo error, y los dos se dicen', () => {
+  it('el aviso de los filtros no toca el veredicto del peso, y los dos se dicen', () => {
     const parte = parteDePeso(
       medirDist([...conFiltrosYMapa(600, 600), { ruta: 'cita/otra/index.html', bytes: 2_000 }]),
       UMBRALES,
     );
-    expect(parte.veredictos).toEqual({ peso: 'sobre-el-tope', numeroDeFicheros: 'por-debajo', png: 'sin-tope', filtrosYMapa: 'aviso' });
-    expect(parte.error).toBeDefined();
-    expect(parte.avisos.some((a) => a.startsWith('Aviso de filtros y mapa'))).toBe(true);
+    expect(parte.veredictos).toEqual({ peso: 'no-cabe-en-github-pages', numeroDeFicheros: 'por-debajo', png: 'sin-tope', filtrosYMapa: 'aviso' });
+    expect(parte.error).toBeUndefined();
+    expect(parte.avisos.map((a) => a.split(':')[0])).toEqual(['Aviso de peso', 'Aviso de filtros y mapa']);
   });
 });
 
@@ -526,8 +474,7 @@ describe('Historia 24.2 — el formato de las cifras', () => {
     [52_429, '0,1 MiB'],
     [466_839_655, '445,2 MiB'],
     [312_472_917, '298 MiB'],
-    [AVISO_DE_PESO_DE_DIST, '750 MiB'],
-    [TOPE_DE_PESO_DE_DIST, '900 MiB'],
+    [TECHO_DE_PESO_DE_GITHUB_PAGES, '953,7 MiB'],
     [1_024 * 1_024 * 1_500.5, '1.500,5 MiB'],
   ])('%d bytes son %s', (bytes, texto) => {
     expect(enMiB(bytes)).toBe(texto);
@@ -562,10 +509,11 @@ describe('El número de ficheros, el límite de Cloudflare', () => {
     expect(parte.error).toContain('TOPE_DE_FICHEROS_DE_DIST');
   });
 
-  it('pasar los dos topes dice los dos', () => {
-    const parte = parteDePeso(distDe(21), { ...UMBRALES, aviso: 1, tope: 2 });
-    expect(parte.error).toContain('TOPE_DE_PESO_DE_DIST');
+  it('pasar los dos límites: los ficheros son el error y el peso, un aviso', () => {
+    const parte = parteDePeso(distDe(21), { ...UMBRALES, techoDeGithubPages: 2 });
     expect(parte.error).toContain('TOPE_DE_FICHEROS_DE_DIST');
+    expect(parte.error).not.toContain('TECHO_DE_PESO_DE_GITHUB_PAGES');
+    expect(parte.avisos.join()).toContain('TECHO_DE_PESO_DE_GITHUB_PAGES');
   });
 });
 

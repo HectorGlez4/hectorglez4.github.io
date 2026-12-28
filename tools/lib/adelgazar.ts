@@ -1,7 +1,7 @@
 /**
  * Lo que se le quita a una página ya construida sin cambiar lo que se ve ni lo que hace.
  *
- * `dist/` tiene un tope (`TOPE_DE_PESO_DE_DIST`) y tres cuartas partes de su peso son HTML. Dos
+ * Tres cuartas partes del peso de `dist/` son HTML, y tuvo un tope hasta el 2026-12-28. Dos
  * cosas se repetían en cada página sin servir a nadie: el nombre largo con que Astro marca el
  * ámbito de cada componente (`data-astro-cid-qwvhkjnn`, unas 280 veces por página) y los guiones
  * `is:inline`, que Astro no minifica. Aquí se acorta lo primero y se minifica lo segundo.

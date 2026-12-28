@@ -978,68 +978,31 @@ export const AUTORES_DESTACADOS = 8;
 export const OBRAS_DE_LA_PORTADA = 6;
 
 /**
- * El techo de lo que el alojamiento admite por sitio — Historia 24.2, Entorno operativo.
+ * Lo que GitHub Pages admite por sitio publicado: 1 GB, leído en decimal, la lectura estricta.
  *
- * GitHub Pages admite 1 GB por sitio publicado. Se lee en decimal —mil millones de bytes y no
- * 1 GiB—, que es la lectura estricta: de las dos, la que corta antes. No lo decide nadie del
- * proyecto, lo pone el hospedaje; está aquí con nombre para que la relación con el aviso y el
- * tope de abajo se diga con nombres y una prueba la fije, y no como un número suelto en un
- * comentario.
+ * **No es un tope del sitio** desde el 2026-12-28: el dominio lo sirve Cloudflare, que no limita el
+ * peso total. Es hasta dónde hay vuelta atrás. Por encima, `npm run build` avisa y sigue, y el flujo
+ * de publicación deja de desplegar en GitHub Pages (`.github/workflows/publicar.yml`, que repite la
+ * cifra; una prueba fija que son la misma). El tope de 900 MiB que paraba la construcción lo quitó
+ * Héctor ese mismo día (DESPLIEGUE.md §8).
  */
-export const TECHO_DE_PESO_DEL_ALOJAMIENTO = 1_000_000_000;
-
-/**
- * Bytes de `dist/` a partir de los cuales el build avisa — Historia 24.2, AD-9.
- *
- * Mide la suma de tamaños de fichero de lo que se despliega —`dist/` tras Pagefind,
- * `dist/pagefind/` incluido— **sin** los ficheros que rotan con la jornada (la portada, el
- * 404, `/kit`, `/lote` y `rss.xml`), para que el veredicto sea función del commit y no del día
- * (AD-12) —salvo unos bytes hasta la 26.2: la Cita del Día de la portada entra en el índice de
- * Pagefind—. Bytes y no bloques de `du`, que dependen del sistema de ficheros de quien construye.
- * Lo mide el paso final de `npm run build` (`integraciones/peso.ts`).
- *
- * **Lo fijó Héctor el 2026-10-24: 750 MiB.** De partida, ese mismo día, con 4.420 Citas, lo
- * juzgado pesaba 466.839.655 bytes (445,2 MiB), y crece unos 95 KB por Cita nueva, dos tercios
- * de ellos de su Tarjeta Social: el aviso salta hacia las 7.800 Citas como mucho, porque cada
- * Autor u Obra nuevos suman además su página y su Tarjeta. La Épica 24 engorda la Página de
- * Cita, así que se vuelve a medir tras la 24.6 y los valores se revisan entonces. Desde el
- * 2026-11-19 las Tarjetas se codifican con paleta (`src/lib/rasterizado.ts`) y una Cita nueva
- * suma unos 58 KB: con 6.898 Citas, lo juzgado bajó de 917,6 MiB a 622,9 MiB.
- *
- * **El aviso no decide nada**: la construcción sigue y, en el flujo de publicación, despliega.
- * Dice que queda margen antes de que el tope de abajo pare el despliegue; qué hacer con él
- * —adelgazar `dist/` o mudarse de alojamiento— lo decide Héctor.
- */
-export const AVISO_DE_PESO_DE_DIST = 750 * 1024 * 1024;
-
-/**
- * Bytes de `dist/` por encima de los cuales el build se detiene — Historia 24.2, AD-9.
- *
- * Misma medida que `AVISO_DE_PESO_DE_DIST`. Por encima, `npm run build` sale con error; en el
- * flujo de publicación el artefacto no se sube y **sigue servido el sitio anterior**: parar el
- * despliegue de un día es mejor que descubrir el techo del alojamiento al publicar, cuando el
- * fallo llega sin decir cuánto sobra.
- *
- * **Lo fijó Héctor el 2026-10-24: 900 MiB**, un 5,6 % por debajo del techo de 1 GB decimal,
- * hacia las 9.400 Citas como mucho. Igualar el tope avisa y no rompe; pasarlo rompe.
- */
-export const TOPE_DE_PESO_DE_DIST = 900 * 1024 * 1024;
+export const TECHO_DE_PESO_DE_GITHUB_PAGES = 1_000_000_000;
 
 /**
  * El número de ficheros que admite Cloudflare Workers de pago por versión publicada.
  *
- * Lo pone el alojamiento al que se prepara la mudanza (DESPLIEGUE.md §8), que no limita el peso
- * total. El plan gratuito admite 20.000 y el sitio ya no cabe en él.
+ * Lo pone el alojamiento (DESPLIEGUE.md §8), que no limita el peso total. El plan gratuito admite
+ * 20.000 y el sitio ya no cabe en él. Cuenta ficheros, no directorios.
  */
 export const TECHO_DE_FICHEROS_DEL_ALOJAMIENTO = 100_000;
 
 /**
  * Ficheros de `dist/` a partir de los cuales el build avisa, y por encima de los cuales se
- * detiene. Mismos bordes que los del peso: igualar el aviso no avisa, igualar el tope no rompe.
+ * detiene: igualar el aviso no avisa, igualar el tope no rompe. Es el único tope que para el build.
  *
- * El 2026-12-23, con 10.012 Citas, `dist/` traía 41.165 ficheros: unos 4,1 por Cita, contando
- * sus Autores, Obras y Tarjetas. El aviso salta hacia las 19.500 Citas y el tope hacia las
- * 23.100. **Son valores propuestos: los confirma o los cambia Héctor.**
+ * El 2026-12-28, con 12.521 Citas, `dist/` traía 52.284 ficheros. La siembra de diciembre sumó unos
+ * 4,4 por Cita, contando sus Autores, Obras y Tarjetas: el aviso salta hacia las 18.700 Citas y el
+ * tope hacia las 22.100. **Son valores propuestos: los confirma o los cambia Héctor.**
  */
 export const AVISO_DE_FICHEROS_DE_DIST = 80_000;
 export const TOPE_DE_FICHEROS_DE_DIST = 95_000;

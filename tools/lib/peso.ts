@@ -1,12 +1,10 @@
 /**
- * El peso de lo que se despliega, frente al techo del alojamiento — Historia 24.2, AD-9, AD-16.
+ * El tamaño de lo que se despliega, frente a los límites del alojamiento — Historia 24.2, AD-9, AD-16.
  *
- * GitHub Pages admite 1 GB por sitio y `dist/` crece unos 58 KB por Cita nueva
- * (95 KB antes de codificar las Tarjetas con paleta, el 2026-11-19), así que una
- * sesión de siembra puede dejar el sitio por encima del techo, y eso no se ve al construir:
- * se ve al publicar, cuando el despliegue falla sin decir cuánto sobra. Este módulo decide,
- * sobre el listado de `dist/` ya leído, cuánto pesa lo que se despliega y si cruza el aviso o
- * el tope de `src/lib/umbrales.ts`.
+ * El sitio lo sirve Cloudflare, que limita el **número de ficheros** por versión y no el peso: ese
+ * es el único tope que detiene la construcción. El peso se mide y se informa, y se compara con lo
+ * que admite GitHub Pages porque es la vuelta atrás: pasarlo avisa y nunca rompe (DESPLIEGUE.md §8).
+ * Este módulo decide sobre el listado de `dist/` ya leído, con los umbrales de `src/lib/umbrales.ts`.
  *
  * **El veredicto no depende de la jornada** (AD-12). La portada, el 404, `/kit`, `/lote` y
  * `rss.xml` cambian de un día a otro con la Cita del Día; se miden y se informan aparte, y lo
@@ -111,19 +109,19 @@ export interface MedidaDeDist {
 }
 
 /**
- * El aviso y el tope del peso, en bytes, el tope del número de PNG, si lo hay, y el aviso de los
- * filtros de Pagefind con el mapa de rótulos (Historia 27.3).
+ * Lo que admite GitHub Pages, en bytes; el aviso y el tope del número de ficheros; el tope del
+ * número de PNG, si lo hay, y el aviso de los filtros de Pagefind con el mapa de rótulos (27.3).
  */
 export interface UmbralesDePeso {
-  aviso: number;
-  tope: number;
+  techoDeGithubPages: number;
   avisoDeFicheros: number;
   topeDeFicheros: number;
   topeDePng: number | undefined;
   avisoDeFiltrosYMapa: number;
 }
 
-export type VeredictoDePeso = 'por-debajo' | 'aviso' | 'sobre-el-tope';
+export type VeredictoDePeso = 'cabe-en-github-pages' | 'no-cabe-en-github-pages';
+export type VeredictoDeFicheros = 'por-debajo' | 'aviso' | 'sobre-el-tope';
 export type VeredictoDePng = 'sin-tope' | 'dentro' | 'sobre-el-tope';
 /** Sin una de las dos partes no hay suma, y sin suma no hay veredicto: `sin-medir`. */
 export type VeredictoDeFiltrosYMapa = 'por-debajo' | 'aviso' | 'sin-medir';
@@ -188,26 +186,25 @@ export function medirDist(ficheros: readonly FicheroDeDist[]): MedidaDeDist {
 }
 
 /**
- * El veredicto del peso. Bordes estrictos: igualar el aviso no avisa, igualar el tope avisa y
- * no rompe, pasar el tope rompe.
+ * El veredicto del peso: si la vuelta a GitHub Pages sigue siendo posible. Igualar el techo cabe.
+ * Nunca rompe.
  */
 export function veredictoDePeso(
   juzgado: Juzgado,
-  umbrales: { aviso: number; tope: number },
+  umbrales: { techoDeGithubPages: number },
 ): VeredictoDePeso {
-  if (juzgado.bytes > umbrales.tope) return 'sobre-el-tope';
-  if (juzgado.bytes > umbrales.aviso) return 'aviso';
-  return 'por-debajo';
+  return juzgado.bytes > umbrales.techoDeGithubPages ? 'no-cabe-en-github-pages' : 'cabe-en-github-pages';
 }
 
 /**
- * El veredicto del número de ficheros, con los bordes del peso. Es el límite de Cloudflare, que
- * cuenta ficheros y no bytes (DESPLIEGUE.md §8).
+ * El veredicto del número de ficheros. Es el límite de Cloudflare, que cuenta ficheros y no bytes
+ * (DESPLIEGUE.md §8). Bordes estrictos: igualar el aviso no avisa, igualar el tope avisa y no
+ * rompe, pasar el tope rompe.
  */
 export function veredictoDeFicheros(
   juzgado: Juzgado,
   umbrales: { avisoDeFicheros: number; topeDeFicheros: number },
-): VeredictoDePeso {
+): VeredictoDeFicheros {
   if (juzgado.ficheros > umbrales.topeDeFicheros) return 'sobre-el-tope';
   if (juzgado.ficheros > umbrales.avisoDeFicheros) return 'aviso';
   return 'por-debajo';
@@ -245,7 +242,7 @@ export interface ParteDePeso {
   /** Lo que cruza un umbral sin detener la construcción. Vacío si nada cruza. */
   avisos: string[];
   /**
-   * Sobre el tope del peso, o sin nada que juzgar —un `dist/` sin ficheros, o solo con los
+   * Sobre el tope de ficheros, o sin nada que juzgar —un `dist/` sin ficheros, o solo con los
    * que rotan—: la construcción sale con 1.
    */
   error?: string;
@@ -253,15 +250,14 @@ export interface ParteDePeso {
    * Los dos veredictos, cuando hay algo que juzgar. Sin nada que juzgar se omiten, igual que
    * las cifras: un «por debajo» sobre cero bytes sería un veredicto inventado.
    */
-  veredictos?: { peso: VeredictoDePeso; numeroDeFicheros: VeredictoDePeso; png: VeredictoDePng; filtrosYMapa: VeredictoDeFiltrosYMapa };
+  veredictos?: { peso: VeredictoDePeso; numeroDeFicheros: VeredictoDeFicheros; png: VeredictoDePng; filtrosYMapa: VeredictoDeFiltrosYMapa };
 }
 
 const MIB = 1024 * 1024;
 
 /**
  * Bytes en MiB, con una décima y coma decimal: «445,2 MiB», «750 MiB». Lo que no llega a una
- * décima sin ser cero es «<0,1 MiB»: «pasa del tope en 1 byte (0 MiB)» se leería como que no
- * lo pasa.
+ * décima sin ser cero es «<0,1 MiB»: «lo pasa en 1 byte (0 MiB)» se leería como que no lo pasa.
  */
 export function enMiB(bytes: number): string {
   const decimas = Math.round((bytes / MIB) * 10);
@@ -316,11 +312,11 @@ function porcentaje(parte: number, todo: number): string {
   return `${porcentajeEnEspañol(todo === 0 ? 0 : Math.round((parte / todo) * 1000) / 10)} %`;
 }
 
-/** Cuánto queda hasta el umbral siguiente, o cuánto se pasa del tope. */
-function margen(bytes: number, umbrales: { aviso: number; tope: number }, peso: VeredictoDePeso): string {
-  if (peso === 'por-debajo') return `quedan ${bytesYMiB(umbrales.aviso - bytes)} hasta el aviso`;
-  if (peso === 'aviso') return `quedan ${bytesYMiB(umbrales.tope - bytes)} hasta el tope`;
-  return `pasa del tope en ${bytesYMiB(bytes - umbrales.tope)}`;
+/** Cuánto queda hasta lo que admite GitHub Pages, o cuánto se pasa. */
+function margen(bytes: number, techo: number, peso: VeredictoDePeso): string {
+  return peso === 'cabe-en-github-pages'
+    ? `cabe en GitHub Pages, que admite ${bytesYMiB(techo)}: quedan ${bytesYMiB(techo - bytes)}`
+    : `no cabe en GitHub Pages, que admite ${bytesYMiB(techo)}: lo pasa en ${bytesYMiB(bytes - techo)}`;
 }
 
 /** Con `anotar`, la orden de flujo delante y el texto escapado; sin él, el texto tal cual. */
@@ -390,8 +386,7 @@ export function parteDePeso(
           'el fichero nuevo se juzga con el resto y FICHEROS_QUE_ROTAN_CON_LA_JORNADA ' +
           '(tools/lib/peso.ts) tiene que nombrarlo.'),
     `Juzgado sin lo que rota: ${bytesYMiB(juzgado.bytes)} en ${ficheros(juzgado.ficheros)}; ` +
-      `aviso en ${bytesYMiB(umbrales.aviso)}, tope en ${bytesYMiB(umbrales.tope)}; ` +
-      `${margen(juzgado.bytes, umbrales, peso)}.`,
+      `${margen(juzgado.bytes, umbrales.techoDeGithubPages, peso)}.`,
     `Tarjetas Sociales (tarjeta/): ${bytesYMiB(tarjetas.bytes)} en ${ficheros(tarjetas.ficheros)}, ` +
       `${porcentaje(tarjetas.bytes, juzgado.bytes)} de lo juzgado.`,
     umbrales.topeDePng === undefined
@@ -405,24 +400,13 @@ export function parteDePeso(
   const avisos: string[] = [];
   const errores: string[] = [];
 
-  if (peso === 'aviso') {
+  if (peso === 'no-cabe-en-github-pages') {
     avisos.push(
-      `Aviso de peso: dist/ pesa ${bytesYMiB(juzgado.bytes)} sin lo que rota con la jornada, ` +
-        `por encima del aviso de ${bytesYMiB(umbrales.aviso)} (AVISO_DE_PESO_DE_DIST) y sin pasar ` +
-        `del tope de ${bytesYMiB(umbrales.tope)} (TOPE_DE_PESO_DE_DIST), en src/lib/umbrales.ts; ` +
-        `${margen(juzgado.bytes, umbrales, peso)}. El aviso no decide nada: la construcción ` +
-        'sigue y, en el flujo de publicación, se despliega. Qué hacer antes de que el tope pare ' +
-        'el despliegue —adelgazar dist/ o mudar el alojamiento— lo decide Héctor.',
-    );
-  }
-  if (peso === 'sobre-el-tope') {
-    errores.push(
-      `dist/ pesa ${bytesYMiB(juzgado.bytes)} sin lo que rota con la jornada y pasa el tope de ` +
-      `${bytesYMiB(umbrales.tope)} en ${bytesYMiB(juzgado.bytes - umbrales.tope)}: ` +
-      'TOPE_DE_PESO_DE_DIST en src/lib/umbrales.ts. La construcción se detiene para no ' +
-      'desplegar por encima del techo del alojamiento: en el flujo de publicación el artefacto ' +
-      'no se sube y sigue servido el sitio anterior. Qué hacer —adelgazar dist/, mudar el ' +
-      'alojamiento o mover el tope— lo decide Héctor.',
+      `Aviso de peso: dist/ pesa ${bytesYMiB(juzgado.bytes)} sin lo que rota con la jornada y ` +
+        `${margen(juzgado.bytes, umbrales.techoDeGithubPages, peso)} ` +
+        '(TECHO_DE_PESO_DE_GITHUB_PAGES en src/lib/umbrales.ts). No detiene la construcción ni el ' +
+        'despliegue en Cloudflare, que no limita el peso. GitHub Pages deja de recibir ' +
+        'publicaciones: volver a él serviría una versión antigua (DESPLIEGUE.md §8).',
     );
   }
   if (numeroDeFicheros === 'aviso') {

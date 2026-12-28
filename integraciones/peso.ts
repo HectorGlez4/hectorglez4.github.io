@@ -1,5 +1,5 @@
 /**
- * El paso final de `npm run build`: cuánto pesa lo que se despliega — Historia 24.2, AD-9, AD-16;
+ * El paso final de `npm run build`: cuánto pesa y cuántos ficheros trae lo que se despliega — Historia 24.2, AD-9, AD-16;
  * y, desde la 27.3, cuántos bytes en disco ocupa lo que `/buscar/` pide al elegir un Autor (los
  * filtros de Pagefind con el mapa de rótulos de las Obras; una cota por arriba de lo que se
  * transfiere), frente a `AVISO_DE_BYTES_DE_FILTROS_Y_MAPA`: avisa, no rompe.
@@ -11,7 +11,7 @@
  * Es la cáscara: recorre `dist/`, pasa rutas y tamaños a `tools/lib/peso.ts`, que reparte y
  * decide, y escribe lo que este le devuelve. Las cifras salen por stdout cuando hay algo que
  * juzgar, y nunca por otro canal; lo que cruza un umbral, por stderr, y en GitHub Actions con
- * su anotación. Sale con 1 sobre el tope, o si no hay `dist/` que medir ni nada que juzgar en
+ * su anotación. Sale con 1 sobre el tope de ficheros, o si no hay `dist/` que medir ni nada que juzgar en
  * él —y entonces sin cifras: ausencia antes que cero—; con 0 en lo demás, avise o no. No
  * escribe nada y no usa la red: solo importa de `node:fs/promises` lo que lee, y una prueba de
  * `tests/unit/peso.test.ts` lo fija.
@@ -28,9 +28,8 @@ import {
 import {
   AVISO_DE_BYTES_DE_FILTROS_Y_MAPA,
   AVISO_DE_FICHEROS_DE_DIST,
-  AVISO_DE_PESO_DE_DIST,
+  TECHO_DE_PESO_DE_GITHUB_PAGES,
   TOPE_DE_FICHEROS_DE_DIST,
-  TOPE_DE_PESO_DE_DIST,
   TOPE_DE_PNG_DE_DIST,
 } from '../src/lib/umbrales.ts';
 
@@ -52,7 +51,7 @@ import {
  *
  * El empaquetado excluye además algunas entradas por su nombre (`.git` y `.github`, según la
  * versión de la acción). Aquí no se excluye nada: si alguna llegara a `dist/`, el paso la
- * contaría de más y nunca de menos, y un veredicto de más es el que no deja pasar el techo.
+ * contaría de más y nunca de menos, que es el lado seguro.
  * Hoy `dist/` no trae ninguna entrada que empiece por punto.
  */
 async function ficherosDeDist(dist: string): Promise<FicheroDeDist[]> {
@@ -108,8 +107,7 @@ if (listado !== undefined) {
   const parte = parteDePeso(
     medirDist(listado),
     {
-      aviso: AVISO_DE_PESO_DE_DIST,
-      tope: TOPE_DE_PESO_DE_DIST,
+      techoDeGithubPages: TECHO_DE_PESO_DE_GITHUB_PAGES,
       avisoDeFicheros: AVISO_DE_FICHEROS_DE_DIST,
       topeDeFicheros: TOPE_DE_FICHEROS_DE_DIST,
       topeDePng: TOPE_DE_PNG_DE_DIST,

@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse as parsearYaml } from 'yaml';
+import { TECHO_DE_PESO_DE_GITHUB_PAGES } from '../../src/lib/umbrales.ts';
 import { WRANGLER } from '../../tools/lib/medicion.ts';
 
 const RAIZ = resolve(import.meta.dirname, '../..');
@@ -30,10 +31,14 @@ describe('El sitio en Cloudflare (DESPLIEGUE.md §8)', () => {
     expect(familias.filter((familia) => !conRegla.has(familia))).toEqual([]);
   });
 
-  it('el trabajo sube el artefacto construido, y los buscadores se avisan solo si no falló', () => {
-    const { jobs } = parsearYaml(leer('.github/workflows/publicar.yml')) as {
-      jobs: Record<string, { if?: string; needs?: string | string[]; steps: { run?: string }[] }>;
-    };
+  const { jobs } = parsearYaml(leer('.github/workflows/publicar.yml')) as {
+    jobs: Record<
+      string,
+      { if?: string; needs?: string | string[]; outputs?: Record<string, string>; steps: { id?: string; run?: string }[] }
+    >;
+  };
+
+  it('el trabajo sube el artefacto construido, y los buscadores se avisan si salió bien', () => {
     const trabajo = jobs['desplegar-cloudflare'];
     expect(trabajo?.if).toBe("vars.DESPLEGAR_EN_CLOUDFLARE == 'si'");
     expect(trabajo?.needs).toBe('construir');
@@ -41,7 +46,14 @@ describe('El sitio en Cloudflare (DESPLIEGUE.md §8)', () => {
     expect(ordenes).toContain(WRANGLER);
     expect(ordenes).not.toMatch(/npm run build|astro build/u);
     expect(jobs.avisar?.needs).toEqual(['desplegar', 'desplegar-cloudflare']);
-    expect(jobs.avisar?.if).toContain("needs.desplegar-cloudflare.result != 'failure'");
+    expect(jobs.avisar?.if).toContain("needs.desplegar-cloudflare.result == 'success' ||");
+  });
+
+  it('GitHub Pages se despliega solo mientras el sitio quepa, con el techo de umbrales.ts, y Cloudflare no espera', () => {
+    const paso = jobs.construir?.steps.find(({ id }) => id === 'github-pages');
+    expect(paso?.run).toContain(`-le ${TECHO_DE_PESO_DE_GITHUB_PAGES} ]`);
+    expect(jobs.construir?.outputs?.['cabe-en-github-pages']).toBe('${{ steps.github-pages.outputs.cabe }}');
+    expect(jobs.desplegar?.if).toBe("needs.construir.outputs.cabe-en-github-pages == 'si'");
   });
 
   it('la ruta del dominio no se declara en wrangler.toml: el token de GitHub no puede tocarla', () => {
