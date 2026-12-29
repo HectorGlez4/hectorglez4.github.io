@@ -1,0 +1,23 @@
+---
+texto: "Todo error cometido se redime cuando se comprende."
+autor: "germaine-greer"
+temas:
+  - "el-error"
+  - "el-saber"
+slug: "germaine-greer-todo-error-cometido-se-redime-cuando-se"
+procedencia:
+  obra: "La mujer eunuco"
+  año: 1970
+clase: "atribuida"
+atestiguaciones:
+  - url: "https://en.wikiquote.org/wiki/Germaine_Greer"
+    consultadaEl: "2026-12-29"
+  - url: "https://www.marxists.org/subject/women/authors/greer-germaine/female-eunuch.htm"
+    consultadaEl: "2026-12-29"
+  - url: "https://www.google.com/books/feeds/volumes?max-results=20&q=%22every+mistake+made+is+redeemed+when+it+is+understood%22"
+    consultadaEl: "2026-12-29"
+origen: "traduccion-propia"
+partida:
+  texto: "every mistake made is redeemed when it is understood"
+  lengua: "en"
+---
