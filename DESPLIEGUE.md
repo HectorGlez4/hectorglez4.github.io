@@ -1758,12 +1758,16 @@ Lo que hay puesto en Cloudflare, zona `sabiduriadebolsillo.net` del plan gratuit
 curl -s -A 'Mozilla/5.0 Chrome/143.0.0.0' -H 'Accept: text/html' https://sabiduriadebolsillo.net/ | grep -c cloudflareinsights
 ```
 
+- **Ofuscación de correos (Email Address Obfuscation):** no puede actuar, porque cambiaría el `mailto:`
+  de las Citas atribuidas. El 2026-12-29 no actuaba: la portada, `robots.txt` y una Cita atribuida eran
+  idénticas en el dominio y en `workers.dev`. Tras tocar el panel se repite esa comparación.
 - También desactivadas: Bot Preference Sync, que reescribe `robots.txt`, y «Share site and page
   insights».
 
 Tras tocar algo de esto, repetir las comprobaciones de «La barra final» (§1).
 
-**Volver atrás, mientras el sitio quepa en 1 GB (fase 3):** pasar los cuatro `A` y `www` a **«DNS only»**. Nada se borra y no hay corte:
+**Volver atrás, mientras el sitio quepa en 1 GB (fase 3):** pasar los cuatro `A` y `www` a **«DNS only»** y, a continuación, quitar
+la variable `DESPLEGAR_EN_CLOUDFLARE` del repositorio: el aviso a los buscadores sigue a la variable, no al DNS. Nada se borra y no hay corte:
 GitHub Pages sigue desplegándose en cada publicación mientras quepa y sirve el sitio al día. Con el dominio en
 Cloudflare, GitHub puede no renovar su certificado (vence el 2027-03-16): después de esa fecha, la
 vuelta puede tardar lo que GitHub tarde en emitir otro.
@@ -1782,5 +1786,4 @@ Cuando eso pase:
   `avisar` dependa solo de `desplegar-cloudflare`;
 - dejar de subir el artefacto con `upload-pages-artifact`, que es de GitHub Pages.
 
-Pendiente: poner al día la espina (AD-9, Stack y Entorno operativo) con `bmad-architecture`, nunca a
-mano.
+La regla que sostiene todo esto es el AD-36 de la espina.
