@@ -41,7 +41,7 @@ describe('El sitio en Cloudflare (DESPLIEGUE.md §8)', () => {
   it('el trabajo sube el artefacto construido, y los buscadores se avisan si salió bien', () => {
     const trabajo = jobs['desplegar-cloudflare'];
     expect(trabajo?.if).toBe("vars.DESPLEGAR_EN_CLOUDFLARE == 'si'");
-    expect(trabajo?.needs).toBe('construir');
+    expect(trabajo?.needs).toEqual(['construir', 'pruebas']);
     const ordenes = (trabajo?.steps ?? []).map((paso) => paso.run ?? '').join('\n');
     expect(ordenes).toContain(WRANGLER);
     expect(ordenes).not.toMatch(/npm run build|astro build/u);

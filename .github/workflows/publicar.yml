@@ -94,9 +94,6 @@ jobs:
       - name: Comprobar tipos
         run: npx astro check
 
-      - name: Pruebas
-        run: npm test
-
       # Historia 14.1 — el aviso de Umbral cruzado, y el único sitio de toda la épica donde
       # esto puede romper algo en vivo: **este flujo es el que despliega**. Un paso que
       # consulte al receptor y falle tumbaría la reconstrucción diaria del sitio publicado
@@ -155,11 +152,44 @@ jobs:
           echo "cabe=$cabe" >> "$GITHUB_OUTPUT"
           echo "dist/ pesa $bytes bytes; cabe en GitHub Pages: $cabe"
 
+  # La suite, repartida en partes que corren a la vez entre sí y con `construir`: sus pruebas
+  # construyen en copias temporales y no leen el `dist/` del repositorio.
+  #
+  # Dentro de cada parte siguen en serie (`fileParallelism: false`). Vitest asigna cada fichero
+  # a una sola parte, así que uno nuevo entra solo. Para cambiar el número de partes se toca
+  # únicamente la lista: el total sale de ella.
+  pruebas:
+    name: Pruebas (${{ matrix.parte }} de ${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      # Que falle una parte no calla los fallos de las demás.
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Varias pruebas comparan con el commit anterior, y sin historial fallan en el CI.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Pruebas
+        run: npm test -- --shard=${{ matrix.parte }}/${{ strategy.job-total }}
+
   # La vuelta atrás. Se salta cuando el sitio ya no cabe, y Cloudflare no depende de él.
   desplegar:
     name: Desplegar en GitHub Pages
     if: needs.construir.outputs.cabe-en-github-pages == 'si'
-    needs: construir
+    needs: [construir, pruebas]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -176,7 +206,7 @@ jobs:
   desplegar-cloudflare:
     name: Desplegar en Cloudflare
     if: vars.DESPLEGAR_EN_CLOUDFLARE == 'si'
-    needs: construir
+    needs: [construir, pruebas]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

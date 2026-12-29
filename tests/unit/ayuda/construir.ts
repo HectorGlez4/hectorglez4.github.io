@@ -74,8 +74,11 @@ export async function enlazarDependencias(proyecto: string): Promise<void> {
 
   for (const cache of CACHES_PROPIAS) await mkdir(join(destino, cache), { recursive: true });
 
+  // Se crea si falta: sin una construcción previa en la raíz, como en el trabajo `pruebas` del
+  // CI, la primera copia descarga las fuentes a través del enlace y las demás ya las encuentran.
   const fuentes = join(origen, '.astro', 'fonts');
-  if (existsSync(fuentes)) await symlink(fuentes, join(destino, '.astro', 'fonts'), 'dir');
+  await mkdir(fuentes, { recursive: true });
+  await symlink(fuentes, join(destino, '.astro', 'fonts'), 'dir');
 }
 
 /**

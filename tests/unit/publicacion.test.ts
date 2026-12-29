@@ -27,8 +27,16 @@ const flujo = parsearYaml(
   readFileSync(resolve(RAIZ, '.github/workflows/publicar.yml'), 'utf8'),
 ) as {
   on: Record<string, unknown>;
-  jobs: Record<string, { needs?: string; steps: { run?: string; uses?: string; env?: Record<string, string> }[] }>;
+  jobs: Record<string, Trabajo>;
 };
+
+interface Trabajo {
+  if?: string;
+  needs?: string | string[];
+  strategy?: { 'fail-fast'?: boolean; matrix?: { parte?: number[] } };
+  'continue-on-error'?: unknown;
+  steps: { run?: string; uses?: string; env?: Record<string, string>; if?: string; 'continue-on-error'?: unknown }[];
+}
 
 const aLimpiar: string[] = [];
 afterAll(async () => {
@@ -62,14 +70,35 @@ describe('Historia 4.2 — los dos disparadores', () => {
 });
 
 describe('Historia 4.2 — un fallo del corpus no llega a producción', () => {
-  it('el despliegue depende de que la construcción termine bien', () => {
-    expect(flujo.jobs.desplegar.needs).toBe('construir');
+  it('los dos despliegues dependen de que la construcción y las pruebas terminen bien', () => {
+    for (const nombre of ['desplegar', 'desplegar-cloudflare']) {
+      const trabajo = flujo.jobs[nombre];
+      expect(trabajo.needs, nombre).toEqual(['construir', 'pruebas']);
+      // Una función de estado en el `if` quitaría el `success()` implícito y desplegaría en rojo.
+      expect(trabajo.if, nombre).not.toMatch(/always|failure|cancelled/u);
+    }
+  });
+
+  it('las pruebas corren todas, repartidas en partes, y ninguna puede fallar en silencio', () => {
+    const { strategy, steps, ...trabajo } = flujo.jobs.pruebas;
+    const partes = strategy?.matrix?.parte ?? [];
+    // 1, 2, … n sin huecos: el total lo da `strategy.job-total`, y un hueco es una parte sin correr.
+    expect(partes.length).toBeGreaterThan(1);
+    expect(partes).toEqual(partes.map((_, i) => i + 1));
+    expect(Object.keys(strategy?.matrix ?? {})).toEqual(['parte']);
+    expect(strategy?.['fail-fast']).toBe(false);
+
+    const paso = steps.find((p) => p.run?.startsWith('npm test'));
+    expect(paso?.run).toBe('npm test -- --shard=${{ matrix.parte }}/${{ strategy.job-total }}');
+    expect(paso?.if).toBeUndefined();
+    expect(paso?.['continue-on-error']).toBeUndefined();
+    expect(trabajo['continue-on-error']).toBeUndefined();
+    expect(trabajo.if).toBeUndefined();
   });
 
   it('la construcción valida el corpus porque el esquema es la puerta', () => {
     const pasos = flujo.jobs.construir.steps.map((p) => p.run ?? p.uses ?? '');
     expect(pasos.some((p) => p.includes('npm run build'))).toBe(true);
-    expect(pasos.some((p) => p.includes('npm test'))).toBe(true);
     expect(pasos.some((p) => p.includes('astro check'))).toBe(true);
   });
 

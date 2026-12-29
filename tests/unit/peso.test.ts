@@ -543,8 +543,8 @@ describe('Historia 24.2 — el paso va al final de npm run build', () => {
       expect(paso.run ?? '', 'un paso construye sin npm run build').not.toMatch(/\bastro build\b|\bpagefind\b/u);
     }
     // Entre la medida y la subida, nada que añada bytes a `dist/` sin medirlos: ningún paso
-    // que nombre `dist` ni ninguna acción de terceros. Lo que haga por dentro `npm test` no se
-    // ve desde aquí: sus pruebas construyen en copias temporales, nunca en el árbol.
+    // que nombre `dist` ni ninguna acción de terceros. Las pruebas corren en otro
+    // trabajo, `pruebas`, que no toca este `dist/`.
     for (const paso of pasos.slice(construir + 1, subida)) {
       expect(paso.uses, `una acción entre la medida y la subida: ${paso.uses}`).toBeUndefined();
       expect(paso.run ?? '', 'un paso entre la medida y la subida toca dist/').not.toMatch(/\bdist\b/u);

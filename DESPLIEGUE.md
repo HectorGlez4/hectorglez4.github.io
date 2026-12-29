@@ -6,6 +6,10 @@ publicar y reconstruir a diario— lo hace `.github/workflows/publicar.yml` sin 
 Cada apartado dice **qué queda hecho en el repositorio** y **qué hay que hacer una vez a
 mano**, con el detalle suficiente para repetirlo si hubiera que rehacerlo.
 
+El flujo corre a la vez `construir` (el sitio y los tipos) y `pruebas` (la suite, en cuatro
+partes), y despliega solo si todo sale bien. Una parte que falla se repite sola con «Re-run
+failed jobs». El número de partes es la lista `parte` del flujo.
+
 ## 1. El dominio propio — Historia 7.1 (LC-1)
 
 Hecho en el repositorio:

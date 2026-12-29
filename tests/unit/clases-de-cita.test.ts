@@ -245,9 +245,10 @@ describe('35.1 — el registro solo añade, y no fecha ni avisa', () => {
     expect(actual.startsWith(anterior), `${RUTA} reescribe lo que el commit padre ya tenía`).toBe(true);
   });
 
-  it('el trabajo construir del CI trae el historial entero', () => {
+  // `construir` lo necesita para las fechas del sitemap, y `pruebas` para comparar con HEAD^1.
+  it.each(['construir', 'pruebas'])('el trabajo %s del CI trae el historial entero', (nombre) => {
     const flujo = readFileSync(join(RAIZ_DEL_REPO, '.github/workflows/publicar.yml'), 'utf8');
-    const inicio = flujo.indexOf('\n  construir:\n');
+    const inicio = flujo.indexOf(`\n  ${nombre}:\n`);
     expect(inicio).toBeGreaterThan(-1);
     // El trabajo va hasta la cabecera del siguiente: dos espacios, un nombre y dos puntos.
     const trabajo = flujo.slice(inicio + 1).split(/\n {2}[a-z][\w-]*:\n/u)[0];
